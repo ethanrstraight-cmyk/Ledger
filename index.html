@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light"><title>Ledger</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ledger"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f6f5f2">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--ac:#1f6f54;--on:#fff;--bd:#e3e1db;--rd:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+#app{max-width:640px;margin:0 auto;padding:16px 14px 160px}#nav #fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom,0px));flex:none;width:60px;height:60px;min-height:60px;padding:0;border:0;border-radius:50%;background:var(--ac);color:var(--on);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.28);z-index:30}
+h1{font-size:24px;margin:8px 0 12px}h3{margin:0 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.tap{cursor:pointer}.muted{color:var(--mu)}small{font-size:13px}
+.row{display:flex;gap:8px;align-items:flex-end}.sp{justify-content:space-between;align-items:center}
+.row>*{flex:1;min-width:0}.row>.sp,.sp>*{flex:none}.sp>span:first-child{flex:1}
+.big{font-size:32px;font-weight:700}
+hr{border:0;border-top:1px solid var(--bd);margin:8px 0}.it+.it{margin-top:2px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.duo>*{min-width:0}.bx{background:var(--card);min-height:48px;margin:0;width:100%}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border-width:2px}.mh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px;scroll-margin-top:64px}.pw{position:relative}.pw span{position:absolute;left:12px;top:26px;transform:translateY(-50%);color:var(--mu)}.pw input{padding-left:26px;text-align:right}.rc{-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center}.row>.nx{flex:none;min-height:48px;margin-top:4px;padding:0 12px;background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}input,select,textarea{font-size:16px}.lg{border:2px solid var(--bd);border-radius:14px;padding:2px 10px;font-size:13px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:36px;padding:4px 14px;border-radius:18px}.chip.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:8px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--tx);box-sizing:border-box}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);margin-top:4px}
+input,select,textarea{min-width:0;max-width:100%}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;height:44px;text-align:center;display:block}input::-webkit-date-and-time-value{text-align:center;margin:0 auto}input[type=checkbox]{-webkit-appearance:none;appearance:none;width:26px;height:26px;min-height:26px;flex:none;margin:4px 0 0 0;padding:0;border:2px solid var(--mu);border-radius:7px;background:var(--bg);display:inline-block;position:relative}input[type=checkbox]:checked{background:var(--ac);border-color:var(--ac)}input[type=checkbox]:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:12px;border:solid var(--on);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.chk{display:flex;align-items:center;margin:0;flex:none;color:var(--tx)}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);cursor:pointer}
+button.pr{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
+button.dg{color:var(--rd)}button.sm{min-height:36px;flex:none}
+button.lk{border:0;background:none;color:var(--ac);padding-left:0;margin-bottom:4px}
+.bar{height:8px;background:var(--bd);border-radius:4px;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+#nav button{flex:1;border:0;background:none;font-size:13px;padding:8px 2px;color:var(--mu)}#nav button.on{color:var(--ac);font-weight:700}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}
+#cw{position:relative;display:inline-block;touch-action:none;-webkit-user-select:none;user-select:none}#cc{display:block;max-width:100%;max-height:62vh;border-radius:10px}#cs{position:absolute;inset:0;width:100%;height:100%}.th{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;background:var(--bg)}#big{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;overflow:auto;text-align:center;padding:calc(env(safe-area-inset-top) + 40px) 0 20px}#big img{max-width:100%}#big span{color:#fff;position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:16px}#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}#busy div{background:var(--card);padding:16px 20px;border-radius:14px;text-align:center}details>summary{cursor:pointer;font-weight:600}
+</style></head>
+<body><div id="app"></div><nav id="nav"></nav><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),K='ledger_v1',KP='ledger_plain',LOCK=false;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const b64=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const CATS=['Groceries','Dining','Household','Transport','Health','Entertainment','Bills','Other'];
+let key=null,salt=null,D=null,view='list',sel=null,E=null,RD=null,conf='',q='',timer,hid=0,mon=ymd(new Date()).slice(0,7);
+function toast(t){const e=$('#toast');e.textContent=t;e.className='show';setTimeout(()=>e.className='',2000)}
+const say=t=>{const m=$('#m');if(m)m.textContent=t};
+function isFirst(){try{return !localStorage.getItem(K)}catch(e){return true}}
+
+/* ---------- encryption ---------- */
+async function derive(p,s){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:250000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function save(){if(!LOCK){try{localStorage.setItem(KP,JSON.stringify(D))}catch(e){toast('Could not save to this browser')}return}try{const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(D)));localStorage.setItem(K,JSON.stringify({s:b64(salt),i:b64(iv),d:b64(c)}))}catch(e){toast('Could not save to this browser')}}
+async function unlock(p){let r=null;try{r=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!r){salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(p,salt);D={cats:[...CATS],rate:5,tn:'GST',tx:[],rec:[]};await save();return true}
+const k=await derive(p,ub(r.s));try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(r.i)},k,ub(r.d));D=JSON.parse(new TextDecoder().decode(pt));key=k;salt=ub(r.s);return true}catch(e){return false}}
+async function doUnlock(){const p=$('#p1').value;if(isFirst()){if(p.length<8)return say('Use at least 8 characters.');if(p!==$('#p2').value)return say('Passphrases don’t match.')}
+say('Working…');const ok=await unlock(p);if(!ok)return say('Wrong passphrase.');runRec();view='list';draw();arm()}
+function lock(){key=null;D=null;E=null;RD=null;draw()}
+function arm(){clearTimeout(timer);if(key&&LOCK)timer=setTimeout(lock,300000)}
+['click','keydown','touchstart'].forEach(e=>addEventListener(e,arm,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(LOCK&&key&&Date.now()-hid>120000)lock()});
+
+/* ---------- tax maths ---------- */
+function calc(t){const sub=t.items.reduce((a,i)=>a+i.amt,0),r=(t.rate==null?D.rate:t.rate)/100;
+const fl=t.items.map(i=>t.mode==='all'||(t.mode==='items'&&i.taxed));let tx=t.items.map(()=>0);
+if(t.mode==='manual'){const T=t.manual*r;tx=t.items.map(i=>sub?T*i.amt/sub:0)}
+else if(t.mode!=='none')tx=t.items.map((i,k)=>fl[k]?i.amt*r:0);
+if(t.taxFixed!=null&&t.mode&&t.mode!=='none'&&t.mode!=='manual'){const q=tx.reduce((a,b)=>a+b,0);if(q!==0)tx=tx.map(v=>v*t.taxFixed/q);else{const b=t.items.reduce((a,i,k)=>a+(fl[k]?i.amt:0),0);if(b)tx=t.items.map((i,k)=>fl[k]?t.taxFixed*i.amt/b:0)}}
+const tax=Math.round(tx.reduce((a,b)=>a+b,0)*100)/100;return{sub,tax,total:sub+tax,tx}}
+function bycat(t){const c=calc(t),o={};t.items.forEach((i,k)=>o[i.cat||'No description']=(o[i.cat||'No description']||0)+i.amt+c.tx[k]);return o}
+const catLine=b=>Object.entries(b).map(([k,v])=>`<div class="row sp muted"><span>${esc(k)}</span><span>${money(v)}</span></div>`).join('');
+
+/* ---------- receipt parser (text in, structured purchase out) ---------- */
+const R2=n=>Math.round(n*100)/100;
+const AMT_RE=/(-?)\s*\$?\s*(\d{1,6}\.\d{2})(?!\d)(?:\s+([A-Z]))?\s*$/;
+function amtOf(s){s=s.replace(/(\d)\s*,\s*\.?\s*(\d{2})\s*([A-Z])?\s*$/,'$1.$2 $3').trim();const m=s.match(AMT_RE);if(!m)return null;return{amt:parseFloat(m[2]),neg:m[1]==='-',flag:m[3]||'',head:s.slice(0,m.index).replace(/[\s:=$]+$/,'').trim()}}
+const cleanName=s=>String(s||'').replace(/[:\s]+$/,'').replace(/\s{2,}/g,' ').trim();
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function dateOf(s){let m;
+if(m=s.match(/\b(20\d\d)[\/.-](\d{1,2})[\/.-](\d{1,2})\b/)){const fx=v=>v.length===2&&/[689]/.test(v[0])?+v[1]:+v;let mo=+m[2],d=+m[3];if(mo>12)mo=fx(m[2]);if(d>31)d=fx(m[3]);if(mo>=1&&mo<=12&&d>=1&&d<=31)return{d:m[1]+'-'+pad(mo)+'-'+pad(d),fix:mo!==+m[2]||d!==+m[3]}}
+if(m=s.match(/\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)\b/)){const mo=MON[m[1].toLowerCase()];if(mo)return{d:m[3]+'-'+pad(mo)+'-'+pad(+m[2])}}
+if(m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d\d|\d\d)\b/)){const a=+m[1],b=+m[2],y=m[3].length===2?2000+ +m[3]:+m[3];let mo,d,amb=false;
+if(a>12){d=a;mo=b}else if(b>12){mo=a;d=b}else{mo=a;d=b;amb=a!==b}
+if(mo<1||mo>12||d<1||d>31)return null;return{d:y+'-'+pad(mo)+'-'+pad(d),amb}}
+return null}
+function timeOf(s){const m=s.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([AaPp])[Mm])?/);if(!m)return '';let h=+m[1];if(h>23)return '';if(m[3]){const p=/p/i.test(m[3]);if(p&&h<12)h+=12;if(!p&&h===12)h=0}return pad(h)+':'+m[2]}
+function nice(s){return s.split(' ').map(w=>w.length>3&&w===w.toUpperCase()&&/[A-Z]/.test(w)?w[0]+w.slice(1).toLowerCase():w).join(' ')}
+function merchantOf(L){
+for(const s of L){const m=s.match(/welcome to\s+(.+?)[.!]?$/i);if(m)return nice(cleanName(m[1]))}
+for(const s of L.slice(0,10)){
+if(/\d{3}[-. )]+\d{3}[-. ]\d{4}/.test(s)||/^\d+[\w-]*\s+.*\b(st|ave|rd|road|trail|blvd|dr|way|cres|crescent|boulevard)\b/i.test(s))continue;
+if(/^(transaction record|sales receipt|receipt|welcome|thank|order|customer copy|merchant|tel|phone|self-?checkout|gst|\W)/i.test(s))continue;
+if(!/[A-Za-z]{3}/.test(s))continue;
+return nice(cleanName(s.split(/\s+-\s+/)[0].replace(/^\d+\s+/,'').replace(/\s+#?\d+$/,'')))}
+return ''}
+function knownMerchant(text){const T=String(text).toLowerCase();let bi=1e9,bm='';[...new Set(((typeof D!=='undefined'&&D&&D.tx)||[]).filter(t=>!t.smp).map(t=>t.merchant))].forEach(m=>{if(!m||m.length<4)return;const i=T.indexOf(m.toLowerCase());if(i>=0&&i<bi){bi=i;bm=m}});return bm}
+function parseReceipt(text,rate){
+rate=rate||5;
+const L=String(text).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+const o={merchant:knownMerchant(text)||merchantOf(L),date:'',time:'',items:[],subtotal:null,tax:null,total:null,saved:0,mode:'none',taxFixed:null,flags:[]};
+const letters=new Set();L.forEach(s=>{for(const m of s.matchAll(/\b([A-Z])\s*[-=]\s*(?:GST|PST|HST)\b/g))letters.add(m[1])});
+const qtyCol=L.some(s=>/(^|\s)(qty|#)(\s|$).*(price|amount|total)/i.test(s));
+const NOT=/master\s*ca|\b(purchase|change|tender|interac|master\s*card|mastercard|visa|amex|cash|gift card|due|balance|take-?out|approved|rcpt|auth|ref|term|invoice|member|saved|savings|fee total)\b/i;
+const SKIPN=/sku|lot number|\[|terminal|employee|member|completed|order|received|^[\W\d]+$/i;
+let totLine=false,last=null,lastItem=false,pend='',reg=0,savedTotal=null,savedAlt=null,taxIncl=false,taxTotal=null,taxSum=0,taxSeen=false,pay=null,disc=0;
+const open=r=>(r.match(/\(/g)||[]).length>(r.match(/\)/g)||[]).length;
+for(const s of L){
+const a=amtOf(s);
+if(!a){
+if(/\d+(?:\.\d+)?\s*kg\s*@/i.test(s))continue;
+const m=s.match(/^(\d+)\s*x\s*\$?(\d+\.\d{2})\s*each/i);
+if(m){last={raw:cleanName(pend)||'Item',code:'',qty:+m[1],amt:R2(m[1]*m[2]),taxed:false,saved:0};o.items.push(last);lastItem=false;continue}
+if(last&&!last.discount&&open(last.raw)&&/[A-Za-z]/.test(s)){last.raw=cleanName(last.raw+' '+s);continue}
+if(/[A-Za-z]{3}/.test(s)&&!SKIPN.test(s))pend=s;
+lastItem=false;continue}
+const lab=a.head.replace(/^[^A-Za-z0-9$-]+/,'').replace(/([A-Za-z])[\]|!]/g,'$1l').replace(/[\]|!]([A-Za-z])/g,'l$1');
+if(/total\s+savings|total\s+saved/i.test(lab)){savedTotal=a.amt;lastItem=false;continue}
+if(/discounts?\s*&\s*specials/i.test(lab)){savedAlt=a.amt;lastItem=false;continue}
+if(/^you\s+saved/i.test(lab)){if(lastItem&&last){last.saved=R2((last.saved||0)+a.amt)}else if(savedTotal==null)savedTotal=a.amt;lastItem=false;continue}
+if(/^regular\s+price/i.test(lab)){reg=a.amt;continue}
+if(/^our\s+price/i.test(lab)){if(reg&&last&&reg>a.amt){last.reg=reg;last.saved=R2(reg-a.amt)}reg=0;continue}
+if(/sub\s*total/i.test(lab)){o.subtotal=a.amt;lastItem=false;continue}
+if(/^\W*(total\s+)?(gst|pst|hst|tax)\b/i.test(lab)&&!/#/.test(lab)){
+if(/total\s+tax/i.test(lab))taxTotal=a.amt;
+else if(/included/i.test(lab)){taxIncl=true;taxTotal=a.amt}
+else{taxSum+=a.amt;taxSeen=true}
+lastItem=false;continue}
+if(/\btotal\b/i.test(lab)&&!/fee\s+total|number|items|saved|savings/i.test(lab)){if(o.total==null){o.total=a.amt;totLine=true}lastItem=false;continue}
+if(/^(amt|ant|amount|payment|paid|debit|credit|tender)\b/i.test(lab)){if(pay==null)pay=a.amt;lastItem=false;continue}
+if(a.neg&&/discount|coupon|promo|employee|saving/i.test(lab)){last={raw:cleanName(lab),code:'',qty:1,amt:-a.amt,taxed:false,saved:0,discount:true};o.items.push(last);disc+=a.amt;lastItem=false;continue}
+if(/^env|^dep[o0n]?s|eco\s*fee|bottle/i.test(lab)&&last&&!last.discount){last.amt=R2(last.amt+a.amt);lastItem=true;continue}
+if(NOT.test(lab)||!/[A-Za-z]{2}/.test(lab)){lastItem=false;continue}
+let name=lab,qty=1,code='',m;
+if(m=name.match(/^(\d{3,8})\s+(?=\S)/)){code=m[1];name=name.slice(m[0].length)}
+else if(m=name.match(/^(\d{1,2})\s+(?=[A-Za-z])/)){qty=+m[1];name=name.slice(m[0].length)}
+if(m=name.match(/\s+(\d+(?:\.\d+)?)\s+\d{1,6}\.\d{2}$/)){qty=+m[1];name=name.slice(0,m.index)}
+else if(qtyCol&&(m=name.match(/\s+(\d{1,2})$/))){qty=+m[1];name=name.slice(0,m.index)}
+last={raw:cleanName(name),code,qty,amt:a.neg?-a.amt:a.amt,taxed:!!(a.flag&&letters.has(a.flag)),saved:0};
+o.items.push(last);lastItem=true}
+// fuel
+const fu={};for(const s of L){let m;
+if(fu.l==null&&(m=s.match(/\b(?:ltrs?|litres?|liters?|volume|vol)\b\.?\s*[:=]?\s*(\d+(?:\.\d+)?)/i)))fu.l=+m[1];
+if(fu.p==null&&(m=s.match(/(?:price\s*\/\s*l(?:tr|itre|iter)?|\$\s*\/\s*l\b|per\s+l(?:itre|iter)?)\s*[:=]?\s*\$?\s*(\d+\.\d{2,3})/i)))fu.p=+m[1];
+if(fu.g==null&&(m=s.match(/^(?:grade|product)\s*[:=]\s*(.+)$/i)))fu.g=m[1].trim()}
+if(fu.l||fu.p){o.fuel={l:fu.l||0,ppl:fu.p||0,grade:fu.g?nice(fu.g):''};o.items.forEach(i=>{if(/fuel|gas\b|unleaded|diesel|pump|premium|regular/i.test(i.raw))i.raw='Fuel'+(o.fuel.grade?' ('+o.fuel.grade+')':'')})}
+// date and time
+let dl=null;for(const s of L){const d=dateOf(s);if(d){o.date=d.d;o.dateAmbiguous=!!d.amb;o.dateFix=!!d.fix;dl=s;break}}
+o.time=(dl&&timeOf(dl))||L.map(timeOf).find(Boolean)||'';
+// totals and tax
+let tax=taxTotal!=null?taxTotal:(taxSeen?R2(taxSum):null);
+if(o.total==null&&pay!=null)o.total=pay;
+let sum=R2(o.items.reduce((x,i)=>x+i.amt,0));
+if(!o.items.length&&o.total!=null){o.items.push({raw:'Purchase',code:'',qty:1,amt:R2(o.subtotal!=null?o.subtotal:o.total-(taxIncl?0:(tax||0))),taxed:false,saved:0});sum=o.items[0].amt}
+if(tax!=null&&tax>0.2*Math.max(o.total||0,sum)&&Math.max(o.total||0,sum)>0){const b=Math.max(o.total||0,sum);tax=taxIncl?R2(b*rate/(100+rate)):R2(sum*rate/100);o.flags.push('The tax amount looked misread, so it was recalculated at '+rate+'%. Check it against the receipt.')}
+if(tax==null&&o.total!=null&&totLine){const t=R2(o.total-(o.subtotal!=null?o.subtotal:sum));tax=t>=0?t:null}
+let forceAll=false;
+if(taxIncl&&tax!=null&&o.total!=null&&sum>0&&Math.abs(sum-o.total)<=0.1){if(Math.abs(sum-o.total)>0.011){o.flags.push('The payment amount ('+money(o.total)+') and the item total ('+money(sum)+') differ slightly. Check the total.');o.total=sum}const f=(o.total-tax)/sum;let run=0;o.items.forEach((i,k)=>{i.amt=k<o.items.length-1?R2(i.amt*f):R2(o.total-tax-run);run=R2(run+i.amt);i.taxed=true});forceAll=true;sum=R2(o.total-tax)}
+const taxedSum=R2(o.items.reduce((x,i)=>x+(i.taxed?i.amt:0),0));
+if(tax==null||Math.abs(tax)<0.005)o.mode='none';
+else if(forceAll)o.mode='all';
+else if(o.items.some(i=>i.taxed)&&Math.abs(taxedSum*rate/100-tax)<=0.02)o.mode=o.items.every(i=>i.taxed)?'all':'items';
+else{o.mode='all';if(Math.abs(sum*rate/100-tax)>0.02)o.flags.push('The tax on the receipt ('+money(tax)+') isn’t '+rate+'% of the items. Check which items were taxed.')}
+if(o.mode!=='none'){o.taxFixed=tax;if(o.mode==='all')o.items.forEach(i=>i.taxed=true)}
+o.tax=tax;
+// savings
+const itemSaved=R2(o.items.reduce((x,i)=>x+(i.saved||0),0)+disc);
+o.saved=R2(savedTotal!=null?savedTotal:(savedAlt!=null?savedAlt:itemSaved));
+if(savedTotal!=null&&itemSaved>0&&Math.abs(savedTotal-itemSaved)>0.011)o.flags.push('Savings on the items ('+money(itemSaved)+') differ from the receipt’s total savings ('+money(savedTotal)+').');
+// checks
+const exp=o.subtotal!=null?o.subtotal:(o.total!=null&&tax!=null?R2(o.total-tax):null);
+if(exp!=null&&Math.abs(sum-exp)>0.011)o.flags.push('The items add up to '+money(sum)+', but the receipt says '+money(exp)+'. Check the item prices.');
+else if(o.total!=null){const comp=R2(sum+(o.mode==='none'||tax==null?0:tax));if(Math.abs(comp-o.total)>0.011)o.flags.push('The calculated total '+money(comp)+' doesn’t match the receipt total '+money(o.total)+'.')}
+if(!o.items.length)o.flags.push('No items were found. Add them manually.');
+if(!o.date)o.flags.push('No date was found. Please set it.');else if(o.dateFix)o.flags.push('The date may have been misread. Please confirm it.');else if(o.dateAmbiguous)o.flags.push('The date could be month/day or day/month. Please confirm it.');
+if(!o.merchant)o.flags.push('Store name not found.');
+if(o.fuel&&o.fuel.l&&o.fuel.ppl&&o.total!=null&&Math.abs(o.fuel.l*o.fuel.ppl-o.total)>0.05){o.fuel.l=Math.round(o.total/o.fuel.ppl*100)/100;o.flags.push('Litres looked misread, so they were worked out from the total and price per litre.')}
+if(o.fuel&&o.fuel.l&&!o.fuel.ppl&&o.total)o.fuel.ppl=Math.round(o.total/o.fuel.l*1000)/1000;
+return o}
+/* ---------- item memory ---------- */
+const normKey=s=>String(s).toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!/^\d+$/.test(w)&&!/^(KG|G|L|ML|LB|OZ|EA|PK)$/.test(w)).join(' ');
+const akeys=i=>[i.code?'C:'+i.code:'',i.raw?'N:'+normKey(i.raw):''].filter(k=>k&&k!=='N:');
+const aliasFor=i=>{const A=D.alias||{};for(const k of akeys(i))if(A[k])return A[k];return null};
+function learn(items){D.alias=D.alias||{};items.forEach(i=>{if(!i.raw)return;const k=akeys(i)[0];if(!k)return;const c=i.cat==='No description'?'':i.cat;if(i.name!==i.raw||c)D.alias[k]={name:i.name,cat:c}})}
+function fromParsed(p){const e=blank();e.date=p.date||ymd(new Date());e.time=p.time||'';e.merchant=p.merchant;e.mode=p.mode;e.taxFixed=p.taxFixed;e.saved=p.saved||0;e.flags=p.flags;e.fuel=p.fuel||null;e.rate=D.rate;
+e.items=p.items.map(i=>{const a=aliasFor(i);return{name:a?a.name:i.raw,raw:i.raw,code:i.code||'',qty:i.qty||1,amt:i.amt,cat:a?a.cat||'':'',taxed:!!i.taxed,saved:i.saved||0,reg:i.reg||0}});
+const cs=[...new Set(e.items.map(i=>i.cat).filter(Boolean))];
+if(!cs.length&&e.fuel&&D.cats.includes('Transport'))e.cat='Transport';
+if(cs.length===1&&e.items.every(i=>i.cat))e.cat=cs[0];else if(cs.length){e.split=true;e.cat=cs[0];e.brush=cs[0]}
+return e}
+function importReceipt(text){E=fromParsed(parseReceipt(text,D.rate));showNote=false;showSv=!!E.saved;DR=null;view='form';draw();scrollTo(0,0)}
+
+/* ---------- sample receipts (for testing the parser; remove later) ---------- */
+const SAMPLES=[
+{n:'Costco gas',t:`TRANSACTION RECORD
+280369 Costco 00543
+11588 Sarcee Trail NW
+Calgary, T3R 0A1
+PUMP: 14
+GRADE: Unleaded
+LTRS: 44.900
+PRICE/LTR: $ 1.459
+FUEL SALE: $ 65.51
+TRANSACTION#: 82506
+GST INCLUDED = $ 3.11
+GST #121476329
+TYPE: PURCHASE
+AMT: $ 65.51
+DATE: 2025/02/03
+TIME: 19:27:29`},
+{n:'Centex',t:`Centex
+25238 Twp Rd 254A
+MD of Rocky, AB
+T3L 2P9
+403-547-0515
+DATE: 2025-01-27 TIME: 11:27:12
+STORE #: 14002 TRANS #: 692750
+GST: 750314486
+PRODUCT QTY PRICE AMOUNT
+Reco Turbo Power G 1 24.99 24.99 G
+GST 5.0000% 1.25
+TOTAL CAD $ 26.24
+DEBIT $ 26.24
+PURCHASE
+INTERAC
+G - GST @ 5.0000%`},
+{n:'Safeway',t:`SAFEWAY
+Safeway Crowfoot
+99 Crowfoot Crescent
+Phone 403.239.9000
+GST# 895588788RT0001
+GROCERY
+Sauce Rib & Chicken $5.79 C
+Sauce Rib & Chicken $5.79 C
+Cheese Slices Havart $4.99 C
+YOU SAVED $0.80
+PRODUCE
+Pepper Swt Bell Grn $1.48 C
+0.225 kg @ $6.59 / kg
+YOU SAVED $0.74
+SUBTOTAL $18.05
+TOTAL TAX $0.00
+TOTAL $18.05
+Master Card TENDER $18.05
+Cash CHANGE $0.00
+NUMBER OF ITEMS 4
+***YOUR SAVINGS***
+Discounts & Specials $1.54
+Your Total Savings $1.54
+Percentage Savings 8%
+** Purchase
+DATE 01/27/2025
+TIME 17:55:31`},
+{n:'Costco poutine',t:`COSTCO WHOLESALE
+NW Calgary #543
+11588 Sarcee Trail NW
+Calgary, AB T3R 0A1
+Order Number:
+376
+18691 POUTINE 6.99
+TAX 0.00
+**** TOTAL 6.99
+ACCT: INTERAC FLASH DEFAULT
+AUTH #: 230111 2025/02/03 19:30:10
+Invoice Number: 233265
+Purchase - Interac
+AMOUNT: $6.99
+TOTAL NUMBER OF ITEMS SOLD = 1
+G = GST P=PST`},
+{n:'Costco self-checkout',t:`Costco WHOLESALE
+NW Calgary #543
+11588 Sarcee Trail NW
+SELF-CHECKOUT
+1412017 BECEL 2X1.22 16.99
+1782 CHOC MILK 4L 6.68
+ENVIRO FEE C 0.05
+DEPOSIT CL 0.25
+457 HOMO MILK 6.08
+ENVIRO FEE C 0.05
+DEPOSIT CL 0.25
+SUBTOTAL 30.35
+TAX 0.00
+**** TOTAL 30.35
+ACCT: MASTERCARD
+AUTH #: 4310E 2025/01/27 17:31:43
+AMOUNT: $30.35
+TOTAL NUMBER OF ITEMS SOLD = 3
+G = GST P=PST`},
+{n:'Canna Cabana',t:`Canna Cabana - Airdrie Mackenzie - 595
+595
+403 MacKenzie Way SW #6128
+Airdrie, AB T4B 0V7, CA
+(403)980-9822
+Terminal: Terminal 1
+Employee: 3830
+Completed Date: Sun Nov 01 2026 09:44 PM
+TIL Cherry Lime Blast Vape Cartridge Sativa 1 g - Good Supply
+[SKU : 2029972]
+Lot Number : 3101743150
+1 x $22.01 each
+Regular Price: $25.99
+Our Price: $22.01
+SubTotal: $22.01
+GST: $1.10
+Total: $23.11
+Paid: $23.11
+Due: $0.00
+Change: $0.00
+Received Payment:
+Debit: $23.11
+You Saved: $3.98
+Order #74171735`},
+{n:'Five Guys',t:`FIVE GUYS
+Airdrie #1236
+100 Sierra Springs Dr SE
+Airdrie, AB T4B 3G6
+(403) 948-1816
+GST#: 833611866 RT0001
+11-16-2026 01:33 PM
+FIVE GUYS
+ORDER 78
+1 Little Cheeseburger 9.69
+MAYO
+RELISH
+LETTUCE
+Extra PICKLE
+-->KETCHUP
+1 Large Fry 6.99
+Interac $17.51
+Subtotal $16.68
+GST 5% $0.83
+Payment $17.51
+Change Due $0.00`},
+{n:'Dynamite vape',t:`Dynamite vape Airdrie 1
+30 Market Boulevard Southeast
+unit 103
+Airdrie, Alberta, T4A 0K9
+Canada
+(780) 616-6083
+Sales Receipt
+18/11/2026 5:47 pm
+Ticket:220000160869
+Items # Price
+DOOZY 5000 Disposable (Excise AB 1 $20.00
+Tax Included) Peach Berry 20mg
+Fee total $0.00
+Subtotal $20.00
+GST ($20.00 @ 5%) $1.00
+Total Tax $1.00
+Total $21.00
+PAYMENTS
+Credit Card $21.00`},
+{n:'McDonald’s (meal discount)',t:`Coopers Town Promenade
+900-401 Coopers Blvd SW
+Airdrie AB T4B 4J3
+Tel#: 403-945-0282
+Store#: 40613
+Welcome to McDonald's
+Call, text or email.
+148
+KS# 1 11/23/2026 10:00:21
+QTY ITEM TOTAL
+1 Chicken McMuffin EVM 5.10
+1 Hash Brown
+1 Chicken McMuffin
+Ask Me
+1 S Coffee
+Ask Me
+Subtotal 5.10
+Employee Meal Discount -2.55
+Subtotal 2.55
+GST 0.13
+Take-Out Total 2.68
+GIFT CARD 2.68
+Change 0.00
+Updated Balance: $0.09`}
+];
+
+/* ---------- receipt images (IndexedDB) ---------- */
+let IDB=null;const idb=()=>IDB||(IDB=new Promise((ok,no)=>{const r=indexedDB.open('ledger_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const itx=(m,f)=>idb().then(db=>new Promise((ok,no)=>{const t=db.transaction('i',m),r=f(t.objectStore('i'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}));
+const imgPut=async(k,b)=>{const buf=await b.arrayBuffer();return itx('readwrite',s=>s.put({buf,type:b.type},k))};
+const imgGet=k=>itx('readonly',s=>s.get(k)).then(v=>v?new Blob([v.buf],{type:v.type}):null);
+const imgDel=k=>itx('readwrite',s=>s.delete(k)).catch(()=>{}),imgClear=()=>itx('readwrite',s=>s.clear()).catch(()=>{});
+const IURL={};
+function hydrate(){document.querySelectorAll('img[data-img]:not([src])').forEach(el=>{const k=el.dataset.img;if(IURL[k]){el.src=IURL[k];return}imgGet(k).then(b=>{if(b){IURL[k]=URL.createObjectURL(b);el.src=IURL[k]}}).catch(()=>{})})}
+new MutationObserver(hydrate).observe(document.getElementById('app'),{childList:true,subtree:true});
+function bigImg(k){const o=document.createElement('div');o.id='big';o.onclick=()=>o.remove();o.innerHTML=`<img data-img="${esc(k)}"><span>Tap to close</span>`;document.body.appendChild(o)}
+const thumbH=(k,rm)=>`<div class="card row sp"><img class="th" data-img="${esc(k)}" onclick="bigImg('${esc(k)}')"><span class="muted" style="flex:1">Receipt photo<br><small>Tap to view</small></span>${rm?`<button class="sm dg" onclick="rmImg()">Remove</button>`:''}</div>`;
+function rmImg(){if(E.img&&!D.tx.some(t=>t.img===E.img))imgDel(E.img);E.img=null;$('#app').innerHTML=formH();tot()}
+
+/* ---------- photo in, auto-crop ---------- */
+let SCN=null;
+function pickPhoto(){let i=$('#pickf');if(!i){i=document.createElement('input');i.id='pickf';i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i)}
+i.value='';i.onchange=()=>{const f=i.files&&i.files[0];if(f)loadPhoto(f)};i.click()}
+function loadPhoto(f){const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+SCN={cv:c,pts:D.autocrop===false?full(c):detect(c)};if(D.autocrop===false)return confirmCrop();view='scan';draw();scrollTo(0,0)};im.onerror=()=>toast('Could not open that image');im.src=u}
+const full=c=>[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];
+function order(p){const s=p.map(q=>q[0]+q[1]),d=p.map(q=>q[0]-q[1]),at=a=>p[a];const i=(arr,f)=>arr.indexOf(f(...arr));return[at(i(s,Math.min)),at(i(d,Math.max)),at(i(s,Math.max)),at(i(d,Math.min))]}
+function detect(cv){const s=Math.min(1,420/Math.max(cv.width,cv.height)),w=Math.max(1,Math.round(cv.width*s)),h=Math.max(1,Math.round(cv.height*s));
+const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data,n=w*h,g=new Uint8Array(n),hist=new Array(256).fill(0);
+for(let i=0;i<n;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],v=Math.min(r,gg,b);g[i]=v;hist[v]++}
+let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,best=0,th=128;for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=n-wb;if(!wf)break;sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>best){best=v;th=t}}
+const lab=new Int32Array(n),q=new Int32Array(n);let bestL=0,bestA=0,L=0;
+for(let i=0;i<n;i++){if(g[i]<=th||lab[i])continue;L++;let a=0,hd=0,tl=0;q[tl++]=i;lab[i]=L;while(hd<tl){const p=q[hd++];a++;const px=p%w,py=(p-px)/w;
+if(px>0&&!lab[p-1]&&g[p-1]>th){lab[p-1]=L;q[tl++]=p-1}if(px<w-1&&!lab[p+1]&&g[p+1]>th){lab[p+1]=L;q[tl++]=p+1}if(py>0&&!lab[p-w]&&g[p-w]>th){lab[p-w]=L;q[tl++]=p-w}if(py<h-1&&!lab[p+w]&&g[p+w]>th){lab[p+w]=L;q[tl++]=p+w}}
+if(a>bestA){bestA=a;bestL=L}}
+if(bestA<n*0.04)return full(cv);
+let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9],cx=0,cy=0;
+for(let i=0;i<n;i++){if(lab[i]!==bestL)continue;const px=i%w,py=(i-px)/w;cx+=px;cy+=py;const a=px+py,b=px-py;if(a<tl[2])tl=[px,py,a];if(a>br[2])br=[px,py,a];if(b>tr[2])tr=[px,py,b];if(b<bl[2])bl=[px,py,b]}
+cx/=bestA;cy/=bestA;
+return[tl,tr,br,bl].map(p=>{const ex=(p[0]-cx)*0.02,ey=(p[1]-cy)*0.02;return[Math.min(cv.width,Math.max(0,(p[0]+ex+0.5)/s)),Math.min(cv.height,Math.max(0,(p[1]+ey+0.5)/s))]})}
+
+/* ---------- crop screen ---------- */
+function scanH(){return `<h1>Check the crop</h1><p class="muted" style="margin-top:-6px">Drag the corners to the edges of the receipt.</p>
+<div style="text-align:center"><div id="cw"><canvas id="cc"></canvas><svg id="cs"></svg></div></div>
+<div class="row" style="margin-top:10px"><button onclick="scRot()">Rotate</button><button onclick="SCN.pts=detect(SCN.cv);scSvg()">Auto</button><button onclick="SCN.pts=full(SCN.cv);scSvg()">Full photo</button></div>
+<div class="row" style="margin-top:8px"><button class="pr" onclick="confirmCrop()">Looks good</button><button onclick="cancelScan()">Cancel</button></div>`}
+function scanInit(){const c=$('#cc');if(!c||!SCN)return;c.width=SCN.cv.width;c.height=SCN.cv.height;c.getContext('2d').drawImage(SCN.cv,0,0);const sv=$('#cs');sv.setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);scSvg();
+let drag=-1;const pt=e=>{const r=sv.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+sv.onpointerdown=e=>{const p=pt(e),r=sv.getBoundingClientRect(),tol=40*c.width/r.width;let k=-1,bd=1e18;SCN.pts.forEach((q,i)=>{const dd=(q[0]-p[0])**2+(q[1]-p[1])**2;if(dd<bd){bd=dd;k=i}});if(Math.sqrt(bd)<tol*1.5){drag=k;sv.setPointerCapture(e.pointerId);e.preventDefault()}};
+sv.onpointermove=e=>{if(drag<0)return;const p=pt(e);SCN.pts[drag]=[Math.min(c.width,Math.max(0,p[0])),Math.min(c.height,Math.max(0,p[1]))];scSvg()};
+sv.onpointerup=sv.onpointercancel=()=>{drag=-1}}
+function scSvg(){const sv=$('#cs'),c=SCN.cv;if(!sv)return;const r=Math.max(c.width,c.height)*0.022,P=SCN.pts.map(p=>p.join(',')).join(' ');
+sv.innerHTML=`<path fill="rgba(0,0,0,.5)" fill-rule="evenodd" d="M0 0H${c.width}V${c.height}H0Z M${SCN.pts.map(p=>p.join(' ')).join(' L')}Z"/><polygon points="${P}" fill="none" stroke="#4fb38e" stroke-width="${r/3}"/>${SCN.pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="rgba(79,179,142,.35)" stroke="#fff" stroke-width="${r/4}"/>`).join('')}`}
+function scRot(){const o=SCN.cv,c=document.createElement('canvas');c.width=o.height;c.height=o.width;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);SCN.pts=order(SCN.pts.map(p=>[o.height-p[1],p[0]]));SCN.cv=c;scanInit()}
+function cancelScan(){SCN=null;view='form';draw()}
+
+/* ---------- flatten (perspective) ---------- */
+function homog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let k=i;k<8;k++)A[r][k]-=f*A[i][k];b[r]-=f*b[i]}}
+return b.map((v,i)=>v/A[i][i]).concat(1)}
+function flatten(cv,pts){const[tl,tr,br,bl]=order(pts),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),wE=(dist(tl,tr)+dist(bl,br))/2,hE=(dist(tl,bl)+dist(tr,br))/2;
+let W=Math.round(Math.min(1400,Math.max(1000,wE))),H=Math.round(W*hE/Math.max(1,wE));if(W*H>6e6){const f=Math.sqrt(6e6/(W*H));W=Math.round(W*f);H=Math.round(H*f)}
+const M=homog([[0,0],[W,0],[W,H],[0,H]],[tl,tr,br,bl]),sw=cv.width,sh=cv.height,sd=cv.getContext('2d').getImageData(0,0,sw,sh).data;
+const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),od=ox.createImageData(W,H),o=od.data,gy=new Uint8ClampedArray(W*H),hist=new Uint32Array(256);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=M[6]*x+M[7]*y+1,sx=(M[0]*x+M[1]*y+M[2])/z,sy=(M[3]*x+M[4]*y+M[5])/z;let v=255;
+if(sx>=0&&sy>=0&&sx<sw-1&&sy<sh-1){const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i=(y0*sw+x0)*4,j=i+sw*4,L=k=>0.299*sd[k]+0.587*sd[k+1]+0.114*sd[k+2];
+v=(L(i)*(1-fx)+L(i+4)*fx)*(1-fy)+(L(j)*(1-fx)+L(j+4)*fx)*fy}gy[y*W+x]=v}
+const n=W*H,R=Math.max(12,Math.round(W/30)),W1=W+1,I=new Uint32Array(W1*(H+1));
+for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=gy[y*W+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+rs}}
+for(let y=0;y<H;y++){const y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),bg=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((y1-y0)*(x1-x0));const v=Math.min(255,gy[y*W+x]*255/Math.max(1,bg*1.08));gy[y*W+x]=v;hist[v|0]++}}
+let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=hist[i];if(a>n*0.01){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hist[i];if(a>n*0.25){hi=i;break}}if(hi-lo<40){lo=0;hi=255}
+const sc=255/(hi-lo);for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,(gy[i]-lo)*sc));o[i*4]=o[i*4+1]=o[i*4+2]=v;o[i*4+3]=255}
+ox.putImageData(od,0,0);return out}
+
+/* ---------- read text (OCR) ---------- */
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';let OW=null,OCRP=null;
+const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
+async function ocrWorker(){if(OW)return OW;if(!window.Tesseract)await loadJs(TESS);OW=await Tesseract.createWorker('eng',1,{logger:m=>OCRP&&OCRP(m)});await OW.setParameters({tessedit_pageseg_mode:'4',preserve_interword_spaces:'1'});return OW}
+function busy(t){let b=$('#busy');if(!t){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='busy';document.body.appendChild(b)}b.innerHTML=`<div>${esc(t)}</div>`}
+async function confirmCrop(){if(!SCN)return;busy('Straightening…');await new Promise(r=>setTimeout(r,30));
+const same=SCN.pts.every((p,i)=>{const f=full(SCN.cv)[i];return Math.abs(p[0]-f[0])<2&&Math.abs(p[1]-f[1])<2});
+const out=flatten(SCN.cv,same?full(SCN.cv):SCN.pts),cv=SCN.cv;SCN=null;
+const sm=document.createElement('canvas'),k=Math.min(1,1000/out.width);sm.width=Math.round(out.width*k);sm.height=Math.round(out.height*k);sm.getContext('2d').drawImage(out,0,0,sm.width,sm.height);
+const blob=await new Promise(r=>sm.toBlob(r,'image/jpeg',0.6)),id='r'+uid();try{await imgPut(id,blob)}catch(e){toast('Could not save the photo')}
+let text='';OCRP=m=>{const p=Math.round((m.progress||0)*100);busy(m.status==='recognizing text'?'Reading receipt… '+p+'%':/load|init/.test(m.status||'')?'Preparing reader (first time needs internet)… '+p+'%':'Reading receipt…')};
+try{busy('Preparing reader…');const w=await ocrWorker();const r=await w.recognize(out);text=r.data.text||''}catch(e){toast('Couldn’t read the text. Enter it manually.')}
+busy(null);OCRP=null;receiptIn(id,text)}
+function receiptIn(id,text){if(!E)E=blank();const filled=E.items.some(i=>i.name.trim()||i.amt);if(E.img&&E.img!==id&&!D.tx.some(t=>t.img===E.img))imgDel(E.img);
+if(text.trim()&&!filled){const keep={id:E.id,rec:E.rec,note:E.note};E=fromParsed(parseReceipt(text,D.rate));if(keep.id){E.id=keep.id;E.rec=keep.rec}E.note=keep.note||'';showSv=!!E.saved}
+else if(filled&&text.trim())toast('Photo attached. Your items were kept.');
+E.img=id;E.ocr=text;view='form';draw();scrollTo(0,0)}
+async function prepOCR(){OCRP=m=>busy('Downloading reader… '+Math.round((m.progress||0)*100)+'%');try{busy('Downloading reader…');await ocrWorker();toast('Reader ready for offline use')}catch(e){toast('Download failed. Check your connection.')}busy(null);OCRP=null}
+
+/* ---------- recurring ---------- */
+function mk(date,r){return{id:uid(),date,merchant:r.merchant,items:[{name:r.merchant,qty:1,amt:r.amt,cat:r.cat,taxed:r.taxed}],mode:r.taxed?'items':'none',manual:0,note:r.note||'',rate:D.rate,rec:r.id}}
+function runRecOld(){const t=new Date();let ch=0;D.rec.forEach(r=>{if(!r.on)return;let [y,m]=r.last.split('-').map(Number);for(;;){m++;if(m>12){m=1;y++}
+const dt=new Date(y,m-1,Math.min(r.day,new Date(y,m,0).getDate()));if(dt>t)break;D.tx.push(mk(ymd(dt),r));r.last=y+'-'+pad(m);ch=1}});if(ch)save()}
+
+/* ---------- navigation ---------- */
+function cancel(){if(E&&E.img&&!D.tx.some(t=>t.img===E.img))imgDel(E.img);E=null;DR=null;go('list')}
+function go(v){conf='';if(view==='form'&&v==='form')return;if(view==='form'&&E)DR={E,showNote};if(v==='form'){if(DR){E=DR.E;showNote=DR.showNote;DR=null}else{E=blank();showNote=false;showSv=false}}view=v;draw();scrollTo(0,0)}
+function show(id){sel=id;conf='';view='det';draw();scrollTo(0,0)}
+function draw(){const a=$('#app'),n=$('#nav');
+if(!key){n.innerHTML='';a.innerHTML=lockH();return}
+n.innerHTML=[['list','Purchases'],['rep','Spending Breakdown'],['set','Settings']].map(([v,l])=>`<button class="${view===v||(v==='list'&&view==='det')?'on':''}" onclick="go('${v}')">${l}</button>`).join('')+(view!=='form'&&view!=='scan'?`<button id="fab" aria-label="Add purchase" onclick="go('form')"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:'');
+a.innerHTML=({list:listH,det:detH,form:formH,rep:repH,rec:recH,set:setH,scan:scanH})[view]();if(view==='form')tot();if(view==='scan')scanInit();if(view==='list')jumpMon()}
+function lockH(){const f=isFirst();return `<h1>Ledger</h1><div class="card"><p class="muted">${f?'Create a passphrase to encrypt your data on this device. There is no recovery if you forget it.':'Enter your passphrase to unlock.'}</p>
+<label>Passphrase<input id="p1" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doUnlock()"></label>
+${f?'<label>Confirm passphrase<input id="p2" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')doUnlock()"></label>':''}
+<button class="pr" style="width:100%" onclick="doUnlock()">${f?'Create':'Unlock'}</button><p id="m" class="muted"></p></div>`}
+
+/* ---------- entries ---------- */
+const MN=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleString('en-US',{month:'long',year:'numeric'});
+function listBody(){const t=D.tx.filter(x=>!q||(x.merchant+' '+x.note+' '+x.items.map(i=>i.name).join(' ')).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.date.localeCompare(b.date));
+if(!t.length)return `<div class="card muted">${q?'No matches.':'Nothing here yet. Tap Add to create a purchase.'}</div>`;
+let out='',cur='';t.forEach(x=>{const m=x.date.slice(0,7);if(m!==cur){cur=m;const g=t.filter(y=>y.date.startsWith(m));out+=`<div class="mh" data-m="${m}"><b>${MN(m)}</b><span class="muted">${g.length} · ${money(g.reduce((a,y)=>a+calc(y).total,0))}</span></div>`}
+out+=`<div class="card tap" onclick="show('${x.id}')"><div class="row sp"><b>${esc(x.merchant)}</b><b>${money(calc(x).total)}</b></div><div class="muted"><small>${x.date} · ${esc(Object.keys(bycat(x)).join(', '))}${x.fuel&&x.fuel.l?' · '+(+x.fuel.l)+' L':''}${x.rec?' · reoccurring':''}</small></div></div>`});return out}
+function listH(){return `<h1>Purchases</h1><div class="row"><input type="month" value="${mon}" onchange="pickMon(this.value)"><input placeholder="Search" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=listBody()"></div><div id="ll" style="margin-top:6px">${listBody()}</div>`}
+function pickMon(v){mon=v||ymd(new Date()).slice(0,7);draw()}
+function jumpMon(){const hs=[...document.querySelectorAll('[data-m]')];const t=hs.find(h=>h.dataset.m>=mon)||hs[hs.length-1];if(t)t.scrollIntoView({block:'start'});else scrollTo(0,0)}
+function detH(){const x=D.tx.find(t=>t.id===sel);if(!x){view='list';return listH()}const c=calc(x);
+return `<button class="lk" onclick="go('list')">‹ Back</button><div class="card"><div class="muted">${x.date}${x.time?' · '+x.time:''}${x.rec?' · Recurring':''}</div><h1 style="margin:2px 0">${esc(x.merchant)}</h1><div class="big">${money(c.total)}</div></div>
+${x.img?thumbH(x.img,0):''}<div class="card"><h3>Items</h3>${x.items.map((i,k)=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(i.name||'Item')}${i.qty!=1?' ×'+i.qty:''}${c.tx[k]>0?` <small class="muted">· ${x.oth?'Tax':esc(D.tn||'GST')} ${x.rate==null?D.rate:x.rate}%</small>`:''}<br><small class="muted">${esc(i.cat)}${i.saved>0?' · saved '+money(i.saved):''}</small></span><span>${money(i.amt)}</span></div>`).join('')}<hr>
+<div class="row sp"><span>Subtotal</span><span>${money(c.sub)}</span></div><div class="row sp"><span>Tax</span><span>${money(c.tax)}</span></div><div class="row sp"><b>Total</b><b>${money(c.total)}</b></div>${x.saved>0?`<div class="row sp" style="color:var(--ac)"><span>You saved</span><span>${money(x.saved)}</span></div>`:''}</div>
+${x.fuel?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres</span><span>${(+x.fuel.l).toFixed(3)} L</span></div><div class="row sp"><span>Price per litre</span><span>$${(+x.fuel.ppl).toFixed(3)}</span></div>${x.fuel.grade?`<div class="row sp"><span>Grade</span><span>${esc(x.fuel.grade)}</span></div>`:''}</div>`:''}<div class="card"><h3>By category (with tax)</h3>${catLine(bycat(x))}</div>
+${x.note?`<div class="card"><h3>Notes</h3>${esc(x.note).replace(/\n/g,'<br>')}</div>`:''}${x.ocr?`<details class="card"><summary>Scanned text</summary><pre style="white-space:pre-wrap;font-size:12px;margin:8px 0">${esc(x.ocr)}</pre><button class="sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(D.tx.find(t=>t.id===sel).ocr).then(()=>toast('Copied'))">Copy text</button></details>`:''}
+${rcInfo(x)}<div class="row"><button onclick="editTx()">Edit / add notes</button><button class="dg" onclick="delTx()">${conf==='del'?'Tap again to delete':'Delete'}</button></div>`}
+function editTx(){E=JSON.parse(JSON.stringify(D.tx.find(t=>t.id===sel)));const cs=[...new Set(E.items.map(i=>i.cat))];E.cat=cs[0];E.split=cs.length>1;E.brush=cs[1]||cs[0];showNote=!!E.note;showSv=!!E.saved;E.fuel=E.fuel||null;view='form';draw();scrollTo(0,0)}
+function delTx(){if(conf!=='del'){conf='del';return draw()}const dx=D.tx.find(t=>t.id===sel);if(dx&&dx.img)imgDel(dx.img);D.tx=D.tx.filter(t=>t.id!==sel);conf='';save();view='list';draw();toast('Deleted')}
+
+/* ---------- form ---------- */
+const blank=()=>({id:null,date:ymd(new Date()),time:'',saved:0,fuel:null,merchant:'',items:[],mode:'',manual:0,note:'',cat:'',split:false,rep:'none',rday:1,rn:2});
+const catOpts=c=>[...new Set([...D.cats,c])].map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('');
+const HINT={none:'No tax added.',all:'Tax is added to every item.',items:'Tax is added only to items marked Taxed.',manual:'Enter the dollar total of the items that were taxed. Tax is calculated on that amount and spread across your items.'};
+function formH(){const m=E.mode,nOpen=E.note||showNote,cr=!E.id&&!E.rec;norm();
+const co=`<option value="" ${!E.split&&!E.cat?'selected':''}>Category</option>`+[...new Set([...D.cats,E.cat])].filter(Boolean).map(c=>`<option ${!E.split&&c===E.cat?'selected':''}>${esc(c)}</option>`).join('')+`<option value="__split" ${E.split?'selected':''}>Split…</option>`+(E.split?'<option value="__edit">Edit categories</option>':'');
+const mv=E.oth&&m==='items'?'items_o':m,tx=[['','Select tax'],['none','No tax'],['all',TX()+' · all'],['items',TX()+' · pick items']].concat(E.oth&&m==='items'?[['items_o',(+E.rate||0)+'% · pick items']]:[]).concat([['other','Other %…']]).concat(m==='items'?[['edit','Edit taxed items']]:[]).map(([v,l])=>`<option value="${v}" ${v===mv?'selected':''}>${l}</option>`).join('');
+return `<h1>${E.id?'Edit':'New'} purchase</h1>${E.img?thumbH(E.img,1):`<button class="pr" style="width:100%;margin-bottom:10px" onclick="pickPhoto()">Scan or add receipt photo</button>`}${E.flags&&E.flags.length?`<div class="card" style="border-color:var(--rd)"><b>Please check</b>${E.flags.map(f=>`<div style="margin-top:6px">• ${esc(f)}</div>`).join('')}<button class="sm" style="margin-top:8px" onclick="E.flags=null;$('#app').innerHTML=formH();tot()">Dismiss</button></div>`:''}<div class="card"><label>Date<input type="date" value="${E.date}" oninput="E.date=this.value"></label>
+<label>Store or description<input value="${esc(E.merchant)}" oninput="E.merchant=this.value"></label></div>
+<div class="card"><div id="items">${itemsH()}</div></div>
+${toolsH()}<div class="duo"><select class="bx" onchange="catChg(this.value)">${co}</select><select class="bx" onchange="taxChg(this.value)">${tx}</select></div>
+${pickH()}
+${nOpen?`${cr?`<div style="margin-bottom:10px">${repSel()}</div>${repX()}`:''}<div class="card"><textarea rows="4" placeholder="Notes" style="margin:0" oninput="E.note=this.value">${esc(E.note)}</textarea></div>`:`<div class="duo" ${cr?'':'style="grid-template-columns:1fr"'}><button style="min-height:48px" onclick="showNote=true;$('#app').innerHTML=formH();tot()">+ Add notes</button>${cr?repSel():''}</div>${repX()}`}
+<div class="card" id="tot"></div>${fuH()}${svH()}<div class="row"><button class="pr" onclick="saveTx()">Save</button><button onclick="cancel()">Cancel</button></div>`}
+function tot(){const el=$('#tot');if(!el)return;sync();const c=calc(E);el.innerHTML=`<div class="row sp"><span>Subtotal</span><span>${money(c.sub)}</span></div><div class="row sp"><span>Tax</span><span>${money(c.tax)}</span></div><div class="row sp"><b>Total</b><b>${money(c.total)}</b></div><hr>${catLine(bycat(E))}`}
+const newItem=()=>({name:'',qty:1,amt:0,cat:E&&E.cat||'',taxed:false});
+const itemsH=()=>E.items.map((i,k)=>itemRow(i,k)).join('');
+function itemRowOld(i,k){const ti=E.mode==='items';return `<div class="it"><div class="row"><input placeholder="Item name" value="${esc(i.name)}" oninput="E.items[${k}].name=this.value;touch(${k})"><input style="flex:0 0 110px;text-align:right" placeholder="0.00" type="number" inputmode="decimal" step="0.01" value="${i.amt||''}" oninput="E.items[${k}].amt=parseFloat(this.value)||0;touch(${k});tot()"></div>
+<div class="row sp" style="margin-top:8px"><select onchange="E.items[${k}].cat=this.value;tot()" style="margin:0;flex:1 1 0;min-width:0">${catOpts(i.cat)}</select>${ti?`<label class="chk"><input type="checkbox" ${i.taxed?'checked':''} onchange="E.items[${k}].taxed=this.checked;tot()">Taxed</label>`:''}<button class="dg sm" onclick="rmItem(${k})">✕</button></div></div>`}
+function touch(k){const x=E.items[k];if(k===E.items.length-1&&(x.name||x.amt)){E.items.push(newItem());$('#items').insertAdjacentHTML('beforeend',itemRow(E.items[E.items.length-1],E.items.length-1))}}
+let showNote=false,DR=null,showSv=false;
+const repSel=()=>`<select class="bx rc" onchange="setRep(this.value)">${[['none','Reoccurring'],['monthly','Monthly'],['weeks','Every few weeks']].map(([v,l])=>`<option value="${v}" ${v===E.rep?'selected':''}>${l}</option>`).join('')}</select>`;
+const repX=()=>E.rep==='monthly'?`<div class="card"><label style="margin:0">Day of the month<input type="number" inputmode="numeric" min="1" max="31" value="${E.rday}" oninput="E.rday=Math.min(31,Math.max(1,parseInt(this.value)||1))"></label></div>`:E.rep==='weeks'?`<div class="card"><label style="margin:0">Repeat every how many weeks?<input type="number" inputmode="numeric" min="1" value="${E.rn}" oninput="E.rn=Math.max(1,parseInt(this.value)||1)"></label></div>`:'';
+function setRep(v){E.rep=v;if(v==='monthly')E.rday=+E.date.slice(8,10)||1;if(v==='weeks')E.rn=E.rn||2;$('#app').innerHTML=formH();tot()}
+function catChg(v){if(v==='__edit'){E.pick='split';E.ask=null;E.brush=null;$('#app').innerHTML=formH();return tot()}if(v==='__split'){E.split=true;E.pick='split';E.brush=null;E.ask=null}else{E.split=false;E.cat=v;if(E.pick==='split')E.pick=null;sync()}$('#app').innerHTML=formH();tot()}
+function adv(r){const [y,m,d]=r.next.split('-').map(Number);if(r.freq==='weeks')return ymd(new Date(y,m-1,d+7*r.n));const nm=new Date(y,m,1);return ymd(new Date(nm.getFullYear(),nm.getMonth(),Math.min(r.day,new Date(nm.getFullYear(),nm.getMonth()+1,0).getDate())))}
+function runRec(){const t=ymd(new Date());let ch=0;D.rec.forEach(r=>{if(!r.on||!r.items)return;let g=0;while(r.next<=t&&g++<500){D.tx.push({id:uid(),date:r.next,merchant:r.merchant,items:JSON.parse(JSON.stringify(r.items)),mode:r.mode,manual:r.manual,note:r.note,rate:r.rate,rec:r.id});r.next=adv(r);ch=1}});if(ch)save()}
+function rcInfo(x){const r=D.rec.find(r=>r.id===x.rec&&r.on&&r.items);return r?`<div class="card row sp"><span>Reoccurs ${r.freq==='weeks'?'every '+r.n+' week'+(r.n==1?'':'s'):'monthly on day '+r.day}</span><button class="sm dg" onclick="stopRec('${r.id}')">Stop</button></div>`:''}
+function stopRec(id){const r=D.rec.find(r=>r.id===id);if(r)r.on=false;save();draw();toast('Stopped')}
+const TX=()=>D.rate+'% '+(D.tn||'GST');
+const fin=(f,lab)=>`<label style="margin:0">${lab}<input type="text" inputmode="decimal" value="${E.fuel[f]||''}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');E.fuel.${f}=parseFloat(this.value)||0"></label>`;
+const fuH=()=>E.fuel?`<div class="card"><div class="row sp"><b>Fuel</b><button class="sm dg" onclick="E.fuel=null;$('#app').innerHTML=formH();tot()">Remove</button></div><div class="row" style="margin-top:6px">${fin('l','Litres')}${fin('ppl','Price per litre ($)')}</div><label style="margin:8px 0 0">Grade<input value="${esc(E.fuel.grade||'')}" oninput="E.fuel.grade=this.value"></label></div>`:`<button class="lk" style="margin-right:16px" onclick="E.fuel={l:0,ppl:0,grade:''};$('#app').innerHTML=formH();tot()">+ Add fuel details</button>`;
+const svH=()=>E.saved||showSv?`<div class="card"><label style="margin:0">You saved ($)<input type="text" inputmode="decimal" value="${E.saved?(+E.saved).toFixed(2):''}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');E.saved=parseFloat(this.value)||0"></label></div>`:`<button class="lk" onclick="showSv=true;$('#app').innerHTML=formH();tot()">+ Add savings</button>`;
+const sync=()=>{if(!E.split)E.items.forEach(i=>i.cat=E.cat)};
+function norm(){const f=E.items.filter(i=>i.name.trim()||i.amt),n=Math.max(2,f.length+1);E.items=f;while(E.items.length<n)E.items.push(newItem())}
+function cleanup(){setTimeout(()=>{const a=document.activeElement;if(!E||!$('#items')||(a&&a.closest&&a.closest('#items')))return;norm();$('#items').innerHTML=itemsH();tot()},250)}
+function itemRow(i,k){const pk=E.pick,c=i.cat,fl=i.name.trim()||i.amt;
+const ns=E.split&&c?`border:2px solid ${col(c)}`:'',ts=E.mode==='items'&&i.taxed?'border:2px solid var(--ac)':'';
+let ck='';if(pk&&fl)ck=pk==='tax'?`<input type="checkbox" ${i.taxed?'checked':''} onchange="E.items[${k}].taxed=this.checked;rpItems();tot()">`:`<input type="checkbox" ${c?'checked':''} style="${c?`background:${col(c)};border-color:${col(c)}`:''}" onchange="tickCat(${k})">`;else if(pk)ck='<span style="flex:none;width:26px"></span>';
+return `<div class="it"><div class="row" style="align-items:center"><input style="${ns}" enterkeyhint="next" placeholder="Item name" value="${esc(i.name)}" oninput="E.items[${k}].name=this.value;touch(${k})" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!this.value.trim())this.blur();else this.parentNode.querySelector('[data-price]').focus()}" onblur="cleanup()"><div class="pw" style="flex:0 0 ${pk?100:116}px"><span>$</span><input data-price style="${ts}" placeholder="0.00" type="text" inputmode="decimal" enterkeyhint="next" value="${i.amt?i.amt.toFixed(2):''}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');E.items[${k}].amt=parseFloat(this.value)||0;E.taxFixed=null;touch(${k});tot()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!this.value)this.blur();else nextItem()}" onblur="E.items[${k}].amt=Math.round(E.items[${k}].amt*100)/100;this.value=E.items[${k}].amt?E.items[${k}].amt.toFixed(2):'';cleanup()"></div>${ck}</div>${i.raw&&i.raw!==i.name?`<small class="muted" style="display:block;margin:2px 4px 0">${esc(i.raw)}</small>`:''}</div>`}
+function nextItem(){const a=document.activeElement,r=a&&a.closest&&a.closest('.it');if(!r)return;const n=r.nextElementSibling;if(n)n.querySelector('input').focus();else a.blur()}
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=e.target;if(!a||!a.matches||a.closest('.it')||/^(p1|p2)$/.test(a.id))return;if(a.tagName==='TEXTAREA'){if(!a.value.trim()){e.preventDefault();a.blur()}return}if(a.tagName==='INPUT'&&a.type!=='checkbox'){e.preventDefault();a.blur()}});
+let tp=null;document.addEventListener('touchstart',e=>{const t=e.touches[0];tp=[t.clientX,t.clientY]},{passive:true});
+document.addEventListener('touchend',e=>{const a=document.activeElement,t=e.changedTouches[0];if(!tp||!a||!/^(INPUT|TEXTAREA)$/.test(a.tagName))return;if(Math.abs(t.clientX-tp[0])<10&&Math.abs(t.clientY-tp[1])<10&&!e.target.closest('input,select,textarea,button,label'))a.blur()},{passive:true});
+const isP=e=>e&&e.matches&&e.matches('[data-price]');let nxb=null;
+function rmNx(){if(nxb){nxb.remove();nxb=null}}
+document.addEventListener('focusin',e=>{rmNx();if(isP(e.target)){nxb=document.createElement('button');nxb.className='nx';nxb.textContent='Next ↵';nxb.setAttribute('ontouchstart','event.preventDefault();nextItem()');nxb.setAttribute('onmousedown','event.preventDefault()');nxb.setAttribute('onclick','nextItem()');e.target.closest('.row').appendChild(nxb)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isP(document.activeElement))rmNx()},120));
+const PAL=['#e76f51','#2a9d8f','#e9c46a','#8e7dbe','#4cc9f0','#f28482','#80b918','#ff9f1c','#b5838d','#43aa8b'];
+const col=c=>{if(!c||c==='No description')return '#888';const x=D.cats.indexOf(c);return PAL[(x>=0?x:c.length)%PAL.length]};
+const chipsH=()=>D.cats.map((c,j)=>`<button class="chip" style="border-color:${col(c)};${c===E.brush?`background:${col(c)};color:#111`:''}" onclick="setBrush(${j})">${esc(c)}</button>`).join('');
+const rp=()=>{const e=$('#pick');if(e)e.outerHTML=pickH()},rpItems=()=>{$('#items').innerHTML=itemsH()};
+function setBrush(j){E.brush=D.cats[j];E.ask=null;rp()}
+const askH=()=>{const i=E.items[E.ask];return `<div style="margin-top:10px">“${esc(i.name||'Item')}” is already in ${esc(i.cat)}. Move it to ${esc(E.brush)}?<div class="row" style="margin-top:6px"><button class="sm" onclick="moveYes()">Yes, move</button><button class="sm" onclick="E.ask=null;rp()">Keep</button></div></div>`};
+function pickH(){if(!E.pick)return '';return `<div class="card" id="pick">${E.pick==='tax'&&E.oth?`<label style="margin:0 0 4px">Tax rate (%)<input id="orate" type="text" inputmode="decimal" placeholder="e.g. 7" value="${E.rate||''}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');E.rate=parseFloat(this.value)||0;E.taxFixed=null;tot()" onblur="const s=document.querySelector('.duo select:nth-child(2) option[value=items_o]');if(s)s.textContent=(+E.rate||0)+'% · pick items'"></label>`:''}${E.pick==='split'?`<div class="chips">${chipsH()}</div>`:''}${E.ask!=null?askH():''}<button class="pr" style="width:100%;margin-top:10px" onclick="pk(null)">Done</button></div>`}
+const toolsH=()=>{if(E.pick||!E.split)return '';const u=[...new Set(E.items.filter(i=>i.cat).map(i=>i.cat))];return u.length?`<div class="card chips">${u.map(c=>`<span class="lg" style="border-color:${col(c)}">${esc(c)}</span>`).join('')}</div>`:''};
+function pk(m){E.pick=m;E.ask=null;$('#app').innerHTML=formH();tot()}
+function taxChg(v){if(v==='edit'){E.pick='tax';E.ask=null;$('#app').innerHTML=formH();return tot()}if(v==='other'){if(!E.oth)E.rate=0;E.oth=true;v='items'}else if(v==='items_o')v='items';else{E.oth=false;E.rate=D.rate}E.mode=v;E.taxFixed=null;E.pick=v==='items'?'tax':(E.pick==='tax'?null:E.pick);E.ask=null;$('#app').innerHTML=formH();tot()}
+function tickCat(k){const i=E.items[k];if(!E.brush){toast('Pick a category first');return rpItems()}
+if(!i.cat)i.cat=E.brush;else if(i.cat===E.brush)i.cat='';else{E.ask=k;rp();return rpItems()}rpItems();tot()}
+function moveYes(){E.items[E.ask].cat=E.brush;E.ask=null;rp();rpItems();tot()}
+function paint(k){E.items[k].cat=E.brush||E.cat;$('#items').innerHTML=itemsH();tot()}
+function toggleSplit(){E.split=!E.split;if(E.split)E.brush=D.cats.find(c=>c!==E.cat)||E.cat;else sync();$('#app').innerHTML=formH();tot()}
+function saveTx(){E.merchant=E.merchant.trim();if(E.fuel&&!E.fuel.l&&!E.fuel.ppl)E.fuel=null;sync();E.items.forEach(i=>{if(!i.cat)i.cat='No description'});if(!E.mode)E.mode='none';E.items=E.items.filter(i=>i.name.trim()||i.amt);
+if(!E.merchant)return toast('Add a store or description');if(!E.items.length)return toast('Add at least one item with a price');if(!E.date)return toast('Pick a date');
+if(E.id){const old=D.tx.find(t=>t.id===E.id);if(old&&old.img&&old.img!==E.img)imgDel(old.img);D.tx[D.tx.findIndex(t=>t.id===E.id)]=E}else{E.id=uid();E.rate=E.oth?E.rate:D.rate;if(E.rep&&E.rep!=='none'){const r={id:uid(),merchant:E.merchant,items:JSON.parse(JSON.stringify(E.items)),mode:E.mode,manual:E.manual,rate:E.rate,note:E.note,freq:E.rep,day:E.rday||1,n:E.rn||1,on:true,next:E.date};r.next=adv(r);D.rec.push(r);E.rec=r.id}D.tx.push(E)}
+learn(E.items);E.flags=null;sel=E.id;E=null;DR=null;runRec();save();view='det';draw();toast('Saved');scrollTo(0,0)}
+
+/* ---------- reports ---------- */
+function repH(){const t=D.tx.filter(x=>x.date.startsWith(mon));let s=0,tx=0,sv=0,fl=0,fc=0,fn=0,cat={},it={};
+t.forEach(x=>{const c=calc(x);s+=c.total;tx+=c.tax;sv+=x.saved||0;if(x.fuel&&x.fuel.l){fl+=+x.fuel.l;fc+=x.fuel.l*x.fuel.ppl;fn++}const b=bycat(x);for(const k in b)cat[k]=(cat[k]||0)+b[k];
+const pv=x.items.map((i,k)=>i.amt+c.tx[k]),neg=pv.reduce((u,v)=>u+(v<0?v:0),0),pos=pv.reduce((u,v)=>u+(v>0?v:0),0);x.items.forEach((i,k)=>{if(pv[k]<0&&pos>0)return;const n=(i.name||'Unnamed').trim(),id=n.toLowerCase();(it[id]=it[id]||{n,q:0,a:0});it[id].q+=i.qty;it[id].a+=pv[k]>0&&pos>0?pv[k]*(1+neg/pos):pv[k]})});
+const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]),mx=cs.length?cs[0][1]:1,is=Object.values(it).sort((a,b)=>b.a-a.a);
+return `<h1>Spending Breakdown</h1><input type="month" value="${mon}" onchange="pickMon(this.value)">
+<div class="card" style="margin-top:10px"><div class="muted">Total spent</div><div class="big">${money(s)}</div><small class="muted">${t.length} purchases · tax paid ${money(tx)}${sv>0?' · saved '+money(sv):''}</small></div>
+${fl>0?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres filled</span><span>${fl.toFixed(1)} L</span></div><div class="row sp"><span>Fill-ups</span><span>${fn}</span></div><div class="row sp"><span>Average price per litre</span><span>$${(fc/fl).toFixed(3)}</span></div></div>`:''}
+<div class="card"><h3>By category</h3>${cs.length?cs.map(([k,v])=>`<div class="row sp"><span>${esc(k)}</span><span>${money(v)}</span></div><div class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></div>`).join(''):'<span class="muted">No data this month.</span>'}</div>
+<div class="card"><h3>Items bought</h3>${is.length?is.map(i=>`<div class="row sp" style="margin-bottom:4px"><span>${esc(i.n)} <small class="muted">×${+i.q.toFixed(2)}</small></span><span>${money(i.a)}</span></div>`).join(''):'<span class="muted">No data this month.</span>'}</div>`}
+
+/* ---------- recurring ---------- */
+function recH(){if(!RD)RD={id:null,merchant:'',amt:0,cat:D.cats[0],day:1,taxed:false,note:'',on:true};
+return `<h1>Recurring</h1>${D.rec.length?D.rec.map(r=>`<div class="card"><div class="row sp"><b>${esc(r.merchant)}</b><b>${money(r.amt)}</b></div><div class="muted"><small>Day ${r.day} each month · ${esc(r.cat)}${r.taxed?' · taxed':''}${r.on?'':' · paused'}</small></div>
+<div class="row" style="margin-top:8px"><button class="sm" onclick="togRec('${r.id}')">${r.on?'Pause':'Resume'}</button><button class="sm" onclick="editRec('${r.id}')">Edit</button><button class="sm dg" onclick="delRec('${r.id}')">${conf==='r'+r.id?'Confirm':'Delete'}</button></div></div>`).join(''):'<div class="card muted">No recurring entries yet.</div>'}
+<div class="card"><h3>${RD.id?'Edit':'Add'} recurring entry</h3><label>Name<input value="${esc(RD.merchant)}" oninput="RD.merchant=this.value"></label>
+<div class="row"><label>Amount<input type="number" inputmode="decimal" step="0.01" value="${RD.amt||''}" oninput="RD.amt=parseFloat(this.value)||0"></label><label>Day of month<input type="number" min="1" max="31" value="${RD.day}" oninput="RD.day=Math.min(31,Math.max(1,parseInt(this.value)||1))"></label></div>
+<label>Category<select onchange="RD.cat=this.value">${catOpts(RD.cat)}</select></label>
+<label class="chk" style="margin-bottom:8px"><input type="checkbox" ${RD.taxed?'checked':''} onchange="RD.taxed=this.checked">Taxed (at ${D.rate}%)</label>
+<label>Notes<input value="${esc(RD.note)}" oninput="RD.note=this.value"></label>
+<small class="muted">Entries are created when you open the app on or after the due day. Each one can be edited on its own. Editing here changes future entries only.</small>
+<div class="row" style="margin-top:10px"><button class="pr" onclick="saveRec()">${RD.id?'Save changes':'Add'}</button>${RD.id?'<button onclick="RD=null;draw()">Cancel</button>':''}</div></div>`}
+function saveRec(){RD.merchant=RD.merchant.trim();if(!RD.merchant||!RD.amt)return toast('Add a name and amount');
+if(RD.id)D.rec[D.rec.findIndex(r=>r.id===RD.id)]=RD;else{const d=new Date();RD.id=uid();RD.last=ymd(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7);D.rec.push(RD)}
+RD=null;runRec();save();draw();toast('Saved')}
+function editRec(id){RD=JSON.parse(JSON.stringify(D.rec.find(r=>r.id===id)));draw();scrollTo(0,document.body.scrollHeight)}
+function togRec(id){const r=D.rec.find(r=>r.id===id);r.on=!r.on;if(r.on){const d=new Date();r.last=ymd(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7)}save();draw()}
+function delRec(id){if(conf!=='r'+id){conf='r'+id;return draw()}D.rec=D.rec.filter(r=>r.id!==id);conf='';save();draw()}
+
+/* ---------- settings ---------- */
+function setH(){return `<h1>Settings</h1>
+<div class="card"><h3>Categories</h3>${D.cats.map((c,k)=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(c)}</span><button class="sm dg" onclick="rmCat(${k})">${conf==='c'+k?'Confirm':'Remove'}</button></div>`).join('')}
+<div class="row" style="margin-top:8px"><input id="nc" placeholder="New category"><button class="sm" style="flex:none" onclick="addCat()">Add</button></div>
+<small class="muted">Removing a category keeps it on past entries.</small></div>
+<div class="card"><h3>Receipt scanning</h3><label class="chk" style="margin-bottom:8px"><input type="checkbox" ${D.autocrop===false?'':'checked'} onchange="D.autocrop=this.checked;save()">Auto-crop photos (turn off when using a scanner)</label><button class="sm" onclick="prepOCR()">Download reader for offline use</button><br><small class="muted">The reader downloads once (about 5 MB) the first time you scan with internet. After that it works offline.</small></div>
+<div class="card"><h3>Remembered items</h3>${Object.entries(D.alias||{}).map(([k,v])=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(k.slice(2))}${k[0]==='C'?' (code)':''} → <b>${esc(v.name)}</b>${v.cat?' <small class="muted">· '+esc(v.cat)+'</small>':''}</span><button class="sm dg" onclick="delAlias('${esc(k)}')">✕</button></div>`).join('')||'<small class="muted">Nothing yet. When you rename an item from a receipt and save, it’s remembered.</small>'}
+<div class="row" style="margin-top:8px"><input id="ar" placeholder="Printed text (e.g. SPK)"><input id="an" placeholder="Name"></div><button class="sm" style="margin-top:8px" onclick="addAlias()">Remember</button></div>
+<div class="card"><h3>Receipt reader test</h3><select id="smp" style="margin-bottom:8px">${SAMPLES.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('')}</select><button class="sm" onclick="importReceipt(SAMPLES[+$('#smp').value].t)">Load into Add form</button><div class="row" style="margin-top:8px"><button class="sm" onclick="addSamples()">Add all ${SAMPLES.length} as purchases</button><button class="sm dg" onclick="rmSamples()">Remove samples</button></div><br><small class="muted">Loads receipt text as if scanned. The camera and scanning come next.</small></div>
+${LOCK?`<div class="card"><h3>Change passphrase</h3><label>New passphrase<input id="n1" type="password" autocomplete="off"></label><label>Confirm<input id="n2" type="password" autocomplete="off"></label><button onclick="chPass()">Change</button></div>`:''}
+<div class="row">${LOCK?'<button onclick="lock()">Lock now</button>':''}<button class="dg" onclick="erase()">${conf==='erase'?'Tap again to erase everything':'Erase all data'}</button></div>
+<p class="muted"><small>${LOCK?'Data is encrypted on this device only and locks after 5 minutes idle. ':'Passphrase lock is off for testing. '}Backup and export come in a later phase.</small></p>`}
+function addAlias(){const r=normKey($('#ar').value),n=$('#an').value.trim();if(!r||!n)return toast('Enter both the printed text and a name');D.alias=D.alias||{};D.alias['N:'+r]={name:n,cat:''};save();draw();toast('Remembered')}
+function delAlias(k){delete D.alias[k];save();draw()}
+const SC={'Costco gas':'Transport','Safeway':'Groceries','Costco poutine':'Dining','Costco self-checkout':'Groceries','Five Guys':'Dining','McDonald\u2019s (meal discount)':'Dining'};
+function addSamples(){D.tx=D.tx.filter(t=>!t.smp);SAMPLES.forEach(x=>{const e=fromParsed(parseReceipt(x.t,D.rate));const c=e.cat||SC[x.n]||'Other';e.items=e.items.filter(i=>i.name.trim()||i.amt);e.items.forEach(i=>i.cat=i.cat||c);e.cat=c;e.split=new Set(e.items.map(i=>i.cat)).size>1;if(!e.mode)e.mode='none';delete e.flags;e.id=uid();e.smp=true;D.tx.push(e)});save();toast('Added '+SAMPLES.length+' sample purchases');go('list')}
+function rmSamples(){const n=D.tx.length;D.tx=D.tx.filter(t=>!t.smp);save();draw();toast('Removed '+(n-D.tx.length)+' samples')}
+function addCat(){const v=$('#nc').value.trim();if(!v)return;if(D.cats.some(c=>c.toLowerCase()===v.toLowerCase()))return toast('Already exists');D.cats.push(v);save();draw()}
+function rmCat(k){if(conf!=='c'+k){conf='c'+k;return draw()}if(D.cats.length<2)return toast('Keep at least one category');D.cats.splice(k,1);conf='';save();draw()}
+async function chPass(){const a=$('#n1').value;if(a.length<8)return toast('Use at least 8 characters');if(a!==$('#n2').value)return toast('Passphrases don’t match');salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(a,salt);await save();draw();toast('Passphrase changed')}
+function erase(){if(conf!=='erase'){conf='erase';return draw()}try{localStorage.removeItem(K);localStorage.removeItem(KP)}catch(e){}conf='';imgClear();if(!LOCK){D={cats:[...CATS],rate:5,tn:'GST',tx:[],rec:[]};draw();return}lock()}
+if(!LOCK){try{D=JSON.parse(localStorage.getItem(KP))}catch(e){D=null}D=D||{cats:[...CATS],rate:5,tn:'GST',tx:[],rec:[]};D.rec=D.rec||[];D.rate=5;D.tn='GST';key=true;runRec()}
+draw();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script></body></html>
