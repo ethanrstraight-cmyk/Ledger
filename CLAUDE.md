@@ -42,17 +42,18 @@ One `<script>` block, in sections marked `/* ---------- name ---------- */`:
   - Category dropdown (single category or "Split…" with coloured chips and tick boxes) and tax dropdown (No tax, 5% GST all, 5% GST pick items, Other %…) side by side.
   - Notes and Reoccurring (monthly on a day, or every N weeks), fuel details, savings.
 - **reports (Spending Breakdown)**: monthly total, tax paid, saved, fuel (litres, fill-ups, average $/L), by category, and items bought. Items bought shows the price paid per item (tax included, discounts spread over the purchase's items, discount lines hidden).
-- **settings**: receipt scanning options, remembered items, receipt reader test, categories, erase all data. There is no tax setting; the default is always 5% GST (`D.rate=5`, `D.tn='GST'` forced on load).
+- **files**: `saveFile()` uses Chrome's save picker on Mac, the share sheet on iPhone, and a download otherwise. `zip()` writes uncompressed zips. `unzipFind()` reads one photo back out of such a zip.
+- **backup and merge**: a `.ledger` file is `LEDGERBK1` + salt(16) + iv(12) + AES-GCM(PBKDF2 of a backup passphrase) of [4-byte JSON length][JSON {tx,rec,cats,alias,del}][photo bytes]. `mergeIn()`: a purchase is added if its id is new, replaced only if its `u` (last-changed time) is newer, and removed if `D.del[id]` (delete marker) is newer than its `u`. Recurring rules merge by id and keep the later `next`. Categories and remembered items are combined. Photos are added only if they're missing. `imgGC()` deletes photos no purchase uses. Recurring purchases get the id `ruleId-date`, so two devices don't create duplicates.
+- **backup reminders**: `D.bk={at,every,start}` is per device and is not merged. `bkCard()` appears at the top of Purchases when `every` days have passed and there are changes. "Later" hides it until the app is reopened.
+- **receipt archive**: moves photos of purchases before a chosen date off the device. Each purchase keeps `th` (a ~140 px JPEG data URL) and `arc={f:'YYYY/date store total id.jpg', z?:zipName, on}`. In Chrome (`showDirectoryPicker`) the photos are written straight into a folder on the USB drive, each write is checked, and the folder handle is saved in IndexedDB key `_dir`. In Safari and on iPhone it makes a zip, saves it via the share sheet, and removes the photos only after the user confirms the file is on the drive. To open an archived receipt: Chrome reads it from the saved folder. Otherwise the user picks the photo or the zip.
+- **settings**: backup and sync (top), receipt archive, receipt scanning options, remembered items, receipt reader test, categories, erase all data. There is no tax setting; the default is always 5% GST (`D.rate=5`, `D.tn='GST'` forced on load).
 
 ## Data model (in `D`)
-`{cats[], rate, tn, tx[], rec[], alias{}, autocrop}`. A purchase in `tx` is `{id, date, time, merchant, items[{name, raw, code, qty, amt, cat, taxed, saved, reg}], mode, rate, oth, taxFixed, manual, note, saved, fuel{l,ppl,grade}, img, ocr, rec, smp}`.
+`{cats[], rate, tn, tx[], rec[], alias{}, autocrop, del{id:time}, bk{at,every,start}}`. A purchase in `tx` is `{id, date, time, merchant, items[{name, raw, code, qty, amt, cat, taxed, saved, reg}], mode, rate, oth, taxFixed, manual, note, saved, fuel{l,ppl,grade}, img, ocr, rec, smp, u, th, arc}`. Every change to a purchase must set `u=Date.now()`, and every delete must set `D.del[id]=Date.now()`, or sync breaks.
 
 ## Still to do
-1. **Final phase (next):**
-   - Encrypted backup file export/import with a smart merge (add new or changed purchases by id, no overwrite) to sync iPhone ↔ Mac via iCloud Drive.
-   - Backup reminders.
-   - Receipt archiving: move receipt images older than a chosen date into an archive. Safari on Mac can't write to a USB drive directly, so the Mac side should use Chrome's File System Access API to write to and read from a folder on the USB drive. On iPhone, Safari saves via the share sheet or Files. Keep a thumbnail and filename on each purchase, and let the user open archived receipts when the drive is plugged in.
-2. **Before going live:** turn on `LOCK`, encrypt IndexedDB images with the same key, remove `SAMPLES` and the test card, and maybe ask for persistent storage again.
+1. **Final phase: done (28 Nov 2026), waiting for the owner to test on iPhone and Mac.**
+2. **Before going live:** turn on `LOCK`, encrypt IndexedDB images with the same key (backups are already encrypted, photos included), remove `SAMPLES` and the test card, and maybe ask for persistent storage again.
 3. **After that:** the owner will add more features (budgets and month-to-month comparison, and a stock investment tracker with charts are in the project description), then do all the design changes.
 
 ## Testing workflow
