@@ -42,7 +42,7 @@ const CATS=['Groceries','Dining','Household','Transport','Health','Entertainment
 let key=null,salt=null,D=null,view='list',sel=null,E=null,RD=null,conf='',q='',timer,hid=0,mon=ymd(new Date()).slice(0,7);
 function toast(t){const e=$('#toast');e.textContent=t;e.className='show';setTimeout(()=>e.className='',2000)}
 const say=t=>{const m=$('#m');if(m)m.textContent=t};
-function prep(){D.rec=D.rec||[];D.del=D.del||{};D.nodup=D.nodup||{};D.sheet=D.sheet||{};D.bk=D.bk||{at:0,every:7,start:Date.now()};D.oweFrom=D.oweFrom||'2026-01-01';D.rate=5;D.tn='GST'}
+function prep(){D.rec=D.rec||[];D.del=D.del||{};D.nodup=D.nodup||{};D.sheet=D.sheet||{};D.bk=D.bk||{at:0,every:7,start:Date.now()};D.oweFrom=D.oweFrom||'2026-01-01';D.bud=D.bud||{all:0,c:{},u:0};D.rate=5;D.tn='GST'}
 function isFirst(){try{return !localStorage.getItem(K)}catch(e){return true}}
 
 /* ---------- encryption ---------- */
@@ -287,8 +287,8 @@ function go(v){conf='';if(view==='form'&&v==='form')return;if(view==='form'&&E)D
 function show(id){sel=id;conf='';view='det';draw();scrollTo(0,0)}
 function draw(){const a=$('#app'),n=$('#nav');
 if(!key){n.innerHTML='';a.innerHTML=lockH();return}
-n.innerHTML=[['list','Purchases'],['rep','Spending Breakdown'],['set','Settings']].map(([v,l])=>`<button class="${view===v||(v==='list'&&view==='det')||(v==='rep'&&view==='owe')?'on':''}" onclick="go('${v}')">${l}</button>`).join('')+(view!=='form'&&view!=='scan'?`<button id="fab" aria-label="Add purchase" onclick="go('form')"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:'');
-a.innerHTML=({list:listH,det:detH,form:formH,rep:repH,rec:recH,set:setH,scan:scanH,owe:oweH})[view]();if(view==='form')tot();if(view==='scan')scanInit();if(view==='list')jumpMon()}
+n.innerHTML=[['list','Purchases'],['rep','Spending Breakdown'],['set','Settings']].map(([v,l])=>`<button class="${view===v||(v==='list'&&view==='det')||(v==='rep'&&(view==='owe'||view==='bud'))?'on':''}" onclick="go('${v}')">${l}</button>`).join('')+(view!=='form'&&view!=='scan'?`<button id="fab" aria-label="Add purchase" onclick="go('form')"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:'');
+a.innerHTML=({list:listH,det:detH,form:formH,rep:repH,rec:recH,set:setH,scan:scanH,owe:oweH,bud:budH})[view]();if(view==='form')tot();if(view==='scan')scanInit();if(view==='list')jumpMon()}
 function lockH(){const f=isFirst();return `<h1>Ledger</h1><div class="card"><p class="muted">${f?'Create a passphrase to encrypt your data on this device. There is no recovery if you forget it.':'Enter your passphrase to unlock.'}</p>
 <label>Passphrase<input id="p1" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doUnlock()"></label>
 ${f?'<label>Confirm passphrase<input id="p2" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')doUnlock()"></label>':''}
@@ -406,10 +406,42 @@ if(i.amt<0&&v[k]===0)return;const n=(i.name||'Unnamed').trim(),id=n.toLowerCase(
 const cs=Object.entries(cat).sort((a,b)=>b[1].v-a[1].v),mx=cs.length?Math.max(...cs.map(x=>x[1].v)):1,is=Object.values(it).sort((a,b)=>b.a-a.a);
 return `<h1>Spending Breakdown</h1>${monIn()}
 <div class="card" style="margin-top:10px"><div class="muted">Total spent</div><div class="big">${money(s)}</div><small class="muted">${t.length} purchases · tax paid ${money(tx)}${sv>0?' · saved '+money(sv):''}${fee>0?' · deposits & fees '+money(fee):''}</small>${oth>0.004?`<div class="muted" style="margin-top:4px"><small>Includes ${money(oth)} bought for Mom, Dad or family · your own spending ${money(s-oth)}</small></div>`:''}${cc?`<div class="muted"><small>Credit card payments ${money(cc)} (not counted as spending)</small></div>`:''}</div>
-${oweCard()}
+${budCard()}${cmpCard()}${oweCard()}
 ${fl>0?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres filled</span><span>${fl.toFixed(1)} L</span></div><div class="row sp"><span>Fill-ups</span><span>${fn}</span></div><div class="row sp"><span>Average price per litre</span><span>$${(fc/fl).toFixed(3)}</span></div></div>`:''}
 <div class="card"><h3>By category</h3>${cs.length?cs.map(([k,g])=>{const ss=Object.entries(g.s).sort((a,b)=>b[1]-a[1]);return `<details class="cat"><summary class="row sp"><span>${esc(k)}${ss.length?' <small class="muted">▾</small>':''}</span><span>${money(g.v)}</span></summary>${ss.map(([n,v])=>`<div class="row sp muted" style="padding-left:14px"><small>${esc(n)}</small><small>${money(v)}</small></div>`).join('')}</details><div class="bar"><i style="width:${Math.max(2,g.v/mx*100)}%"></i></div>`}).join(''):'<span class="muted">No data this month.</span>'}</div>
 <div class="card"><h3>Items bought</h3>${is.length?is.map(i=>`<div class="row sp" style="margin-bottom:4px"><span>${esc(i.n)} <small class="muted">×${+i.q.toFixed(2)}</small></span><span>${money(i.a)}</span></div>`).join(''):'<span class="muted">No data this month.</span>'}</div>`}
+
+/* ---------- budgets and month-to-month comparison ---------- */
+/* D.bud={u, all, c:{Main:amount}}: monthly limits, synced (newer u wins). Budgets count your own spending: items marked for Mom, Dad or family are left out. */
+const mAdd=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)},MS=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleString('en-US',{month:'short'});
+function spendOf(m){const o={tot:0,own:0,c:{}};D.tx.forEach(t=>{if(!t.date.startsWith(m)||isX(t))return;const v=itemVals(t);o.tot+=calc(t).total;t.items.forEach((i,k)=>{if(PPL.includes(i.who))return;o.own+=v[k];const c=MAIN(i.cat)||'No description';o.c[c]=(o.c[c]||0)+v[k]})});return o}
+const budMains=()=>[...new Set(D.cats.map(MAIN).filter(c=>c&&c!=='Transfers'))].filter(c=>!(mm()&&adultC(c)));
+const budOn=()=>!!(D.bud&&(D.bud.all>0||Object.values(D.bud.c||{}).some(v=>v>0)));
+function budRow(n,sp,lim,pace){const p=sp/lim,col=p>1?'var(--rd)':p>=.9||(pace&&p>pace+.1)?'#b86e00':'var(--ac)',l=lim-sp;
+return `<div class="row sp"><span>${esc(n)}</span><span>${money(sp)} <small class="muted">of ${money(lim)}</small></span></div><div class="bar" style="margin-bottom:2px"><i style="width:${Math.min(100,Math.max(2,p*100))}%;background:${col}"></i></div><div style="margin-bottom:10px"><small style="color:${l<0?'var(--rd)':'var(--mu)'}">${l<0?'Over by '+money(-l):money(l)+' left'}</small></div>`}
+function budCard(){if(!budOn())return `<div class="card"><h3>Budgets</h3><small class="muted">Set a monthly limit for your spending or for each category, and see how each month is going.</small><br><button class="sm" style="margin-top:8px" onclick="go('bud')">Set budgets</button></div>`;
+const s=spendOf(mon),B=D.bud,cur=mon===ymd(new Date()).slice(0,7),dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate(),pace=cur?new Date().getDate()/dim:0;
+const cs=budMains().filter(c=>B.c[c]>0);
+return `<div class="card"><div class="row sp"><h3>Budgets</h3><button class="lk sm" onclick="go('bud')">Edit</button></div>${B.all>0?budRow('All spending',s.own,B.all,pace):''}${cs.map(c=>budRow(c,s.c[c]||0,B.c[c],pace)).join('')}
+<small class="muted">${cur?Math.round(pace*100)+'% of the month has passed. ':''}Counts your own spending only (not items bought for Mom, Dad or family).</small></div>`}
+function cmpCard(){const N=6,ms=[...Array(N)].map((_,k)=>mAdd(mon,k-N+1)),S=ms.map(spendOf),mx=Math.max(1,...S.map(x=>x.tot)),c=S[N-1],p=S[N-2],prev=S.slice(N-4,N-1).filter(x=>x.tot>0),avg=prev.length?prev.reduce((a,x)=>a+x.tot,0)/prev.length:0;
+const dl=(a,b)=>{if(!(b>0))return '';const d=a-b;return `<span style="color:${d>0.004?'var(--rd)':'var(--ac)'}">${d>0?'+':d<0?'−':''}${money(Math.abs(d))} (${d>0?'+':d<0?'−':''}${Math.round(Math.abs(d)/b*100)}%)</span>`};
+const cats=[...new Set([...Object.keys(c.c),...Object.keys(p.c)])].filter(k=>!(mm()&&adultC(k))&&((c.c[k]||0)>0.004||(p.c[k]||0)>0.004)).sort((a,b)=>(c.c[b]||0)-(c.c[a]||0));
+return `<div class="card"><h3>Compared with other months</h3><div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin:6px 0 4px">${S.map((x,k)=>`<div class="tap" onclick="pickMon('${ms[k]}')" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center"><small class="muted" style="font-size:11px">${x.tot>0?'$'+Math.round(x.tot):''}</small><div style="height:${Math.max(2,x.tot/mx*80)}px;background:${k===N-1?'var(--ac)':'var(--bd)'};border-radius:5px 5px 0 0"></div></div>`).join('')}</div>
+<div style="display:flex;gap:6px;margin-bottom:10px">${ms.map((m,k)=>`<small style="flex:1;text-align:center;${k===N-1?'font-weight:700':''}" class="${k===N-1?'':'muted'}">${MS(m)}</small>`).join('')}</div>
+${p.tot>0?`<div class="row sp"><span>vs ${MS(ms[N-2])}</span><small>${dl(c.tot,p.tot)}</small></div>`:''}${avg>0?`<div class="row sp"><span>vs 3-month average <small class="muted">${money(avg)}</small></span><small>${dl(c.tot,avg)}</small></div>`:''}
+${cats.length&&p.tot>0?`<details class="cat" style="margin-top:8px"><summary class="row sp"><span>By category</span><small class="muted">▾</small></summary><div class="row sp muted" style="margin-top:6px"><small>Category</small><small>${MS(ms[N-2])} → ${MS(mon)}</small></div>${cats.map(k=>`<div class="row sp" style="margin-top:4px"><span>${esc(k)}<br><small class="muted">${money(p.c[k]||0)} → ${money(c.c[k]||0)}</small></span><small>${(p.c[k]||0)>0.004?dl(c.c[k]||0,p.c[k]):'<span class="muted">new</span>'}</small></div>`).join('')}</details>`:''}
+${!(p.tot>0)&&!(avg>0)?'<small class="muted">Nothing in the months before to compare with yet.</small>':''}</div>`}
+function budH(){const B=D.bud||{all:0,c:{}},av=m=>{const S=[1,2,3].map(n=>spendOf(mAdd(ymd(new Date()).slice(0,7),-n)));const f=S.filter(x=>x.own>0);return f.length?f.reduce((a,x)=>a+(m?x.c[m]||0:x.own),0)/f.length:0};
+const inp=(k,v,a)=>`<div class="pw" style="flex:none;width:130px"><span>$</span><input type="number" inputmode="decimal" step="1" min="0" placeholder="No limit" value="${v>0?v:''}" onchange="budSet(${k==null?'null':`'${esc(k)}'`},this.value)"></div>`;
+return `<button class="lk" onclick="go('rep')">‹ Back</button><h1>Budgets</h1><p class="muted"><small>Monthly limits. Leave a box empty for no limit. Each box shows your average over the last 3 months to help you choose.</small></p>
+<div class="card"><div class="row sp"><span><b>All spending</b><br><small class="muted">Average ${money(av())}</small></span>${inp(null,B.all)}</div></div>
+<div class="card"><h3>By category</h3>${budMains().map(c=>`<div class="row sp" style="margin-bottom:8px"><span>${esc(c)}<br><small class="muted">Average ${money(av(c))}</small></span>${inp(c,(B.c||{})[c])}</div>`).join('')}</div>
+<div class="row"><button onclick="budFill()">Fill empty boxes with my averages</button>${budOn()?`<button class="dg" onclick="budClear()">${conf==='bc'?'Tap again to clear':'Clear all'}</button>`:''}</div>`}
+function budSet(k,v){D.bud=D.bud||{all:0,c:{}};D.bud.c=D.bud.c||{};const n=Math.max(0,Math.round((parseFloat(v)||0)*100)/100);if(k==null)D.bud.all=n;else if(n>0)D.bud.c[k]=n;else delete D.bud.c[k];D.bud.u=Date.now();save()}
+function budFill(){const m0=ymd(new Date()).slice(0,7),S=[1,2,3].map(n=>spendOf(mAdd(m0,-n))).filter(x=>x.own>0);if(!S.length)return toast('No spending in the last 3 months yet');D.bud=D.bud||{all:0,c:{}};D.bud.c=D.bud.c||{};
+const r=v=>Math.ceil(v/S.length/10)*10;if(!(D.bud.all>0))D.bud.all=r(S.reduce((a,x)=>a+x.own,0));budMains().forEach(c=>{if(!(D.bud.c[c]>0)){const v=r(S.reduce((a,x)=>a+(x.c[c]||0),0));if(v>0)D.bud.c[c]=v}});D.bud.u=Date.now();save();draw();toast('Filled in, rounded up to $10')}
+function budClear(){if(conf!=='bc'){conf='bc';return draw()}D.bud={all:0,c:{},u:Date.now()};conf='';save();draw()}
 
 /* ---------- categories, money owed (Mom, Dad, Family), Mormon Mode ---------- */
 const MAIN=c=>String(c||'').split(' > ')[0].trim(),SUB=c=>(String(c||'').split(' > ')[1]||'').trim(),shortCat=c=>SUB(c)||MAIN(c);
@@ -490,7 +522,7 @@ modal(`<h3>Backup ready</h3><p>${D.tx.length} purchase${D.tx.length==1?'':'s'}${
 async function bkSave(){if(!BK)return;const ok=await saveFile(BK.blob,BK.name);if(!ok)return;BK=null;D.bk.at=Date.now();bkLater=false;save();closeM();draw();toast('Backup saved')}
 async function packBackup(p,wi){const im=[],meta={};let off=0;
 if(wi)for(const t of D.tx)if(t.img&&!meta[t.img]){const v=await itx('readonly',s=>s.get(t.img)).catch(()=>null);if(v&&v.buf){meta[t.img]=[v.type,off,v.buf.byteLength];im.push(v.buf);off+=v.buf.byteLength}}
-const j=new TextEncoder().encode(JSON.stringify({app:'ledger',v:1,at:Date.now(),D:{tx:D.tx,rec:D.rec,cats:D.cats,alias:D.alias||{},del:D.del||{},nodup:D.nodup,sheet:D.sheet},img:meta})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,j.length);
+const j=new TextEncoder().encode(JSON.stringify({app:'ledger',v:1,at:Date.now(),D:{tx:D.tx,rec:D.rec,cats:D.cats,alias:D.alias||{},del:D.del||{},nodup:D.nodup,sheet:D.sheet,bud:D.bud},img:meta})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,j.length);
 const plain=await new Blob([len,j,...im]).arrayBuffer(),s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(p,s),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain);
 return{blob:new Blob([MAGIC,s,iv,c],{type:'application/octet-stream'}),n:im.length}}
 async function openBackup(buf,p){const u=new Uint8Array(buf),M=MAGIC.length;if(u.length<M+28||new TextDecoder().decode(u.subarray(0,M))!=='LEDGERBK1')throw new Error('notbk');
@@ -510,7 +542,7 @@ const ix=new Map(D.tx.map((t,k)=>[t.id,k]));
 (I.tx||[]).forEach(t=>{if(!t||!t.id||gone(t,del))return;const k=ix.get(t.id);if(k==null){D.tx.push(t);ix.set(t.id,D.tx.length-1);a++}else if((t.u||0)>(D.tx[k].u||0)){const o=D.tx[k];if(t.img&&o.img&&t.img!==o.img&&!imgs[t.img])t.img=o.img;D.tx[k]=t;u++}});
 (I.rec||[]).forEach(x=>{if(!x||!x.id||gone(x,del))return;const k=D.rec.findIndex(y=>y.id===x.id);if(k<0){D.rec.push(x);return}const y=D.rec[k],w=(x.u||0)>(y.u||0)?x:y;if(x.next&&y.next)w.next=x.next>y.next?x.next:y.next;D.rec[k]=w});
 (I.cats||[]).forEach(c=>{if(c&&!D.cats.some(x=>x.toLowerCase()===String(c).toLowerCase()))D.cats.push(c)});
-Object.assign(D.nodup,I.nodup||{});for(const k in I.sheet||{})D.sheet[k]=Math.max(D.sheet[k]||0,I.sheet[k]);D.alias=D.alias||{};for(const k in I.alias||{})if(!D.alias[k])D.alias[k]=I.alias[k];
+if(I.bud&&(I.bud.u||0)>((D.bud&&D.bud.u)||0))D.bud=I.bud;Object.assign(D.nodup,I.nodup||{});for(const k in I.sheet||{})D.sheet[k]=Math.max(D.sheet[k]||0,I.sheet[k]);D.alias=D.alias||{};for(const k in I.alias||{})if(!D.alias[k])D.alias[k]=I.alias[k];
 for(const t of D.tx)if(t.img&&imgs[t.img]){const have=await itx('readonly',s=>s.count(t.img)).catch(()=>0);if(!have){await itx('readwrite',s=>s.put(imgs[t.img],t.img));p++}}
 runRec();await save();imgGC();return{a,u,r,p}}
 async function imgGC(){try{const keep=new Set(D.tx.map(t=>t.img).filter(Boolean));[E,DR&&DR.E].forEach(x=>{if(x&&x.img)keep.add(x.img)});const ks=await itx('readonly',s=>s.getAllKeys());for(const k of ks)if(typeof k==='string'&&k[0]==='r'&&!keep.has(k))await imgDel(k)}catch(e){}}
