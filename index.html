@@ -42,7 +42,7 @@ const CATS=['Groceries','Dining','Household','Transport','Health','Entertainment
 let key=null,salt=null,D=null,view='list',sel=null,E=null,RD=null,conf='',q='',timer,hid=0,mon=ymd(new Date()).slice(0,7);
 function toast(t){const e=$('#toast');e.textContent=t;e.className='show';setTimeout(()=>e.className='',2000)}
 const say=t=>{const m=$('#m');if(m)m.textContent=t};
-function prep(){D.rec=D.rec||[];D.del=D.del||{};D.bk=D.bk||{at:0,every:7,start:Date.now()};D.rate=5;D.tn='GST'}
+function prep(){D.rec=D.rec||[];D.del=D.del||{};D.nodup=D.nodup||{};D.sheet=D.sheet||{};D.bk=D.bk||{at:0,every:7,start:Date.now()};D.rate=5;D.tn='GST'}
 function isFirst(){try{return !localStorage.getItem(K)}catch(e){return true}}
 
 /* ---------- encryption ---------- */
@@ -457,7 +457,7 @@ let text='';OCRP=m=>{const p=Math.round((m.progress||0)*100);busy(m.status==='re
 try{busy('Preparing reader…');const w=await ocrWorker();const r=await w.recognize(out);text=r.data.text||''}catch(e){toast('Couldn’t read the text. Enter it manually.')}
 busy(null);OCRP=null;receiptIn(id,text)}
 function receiptIn(id,text){if(!E)E=blank();const filled=E.items.some(i=>i.name.trim()||i.amt);if(E.img&&E.img!==id&&!D.tx.some(t=>t.img===E.img))imgDel(E.img);
-if(text.trim()&&!filled){const keep={id:E.id,rec:E.rec,note:E.note};E=fromParsed(parseReceipt(text,D.rate));if(keep.id){E.id=keep.id;E.rec=keep.rec}E.note=keep.note||'';showSv=!!E.saved}
+if(text.trim()&&!filled){const keep={id:E.id,rec:E.rec,note:E.note};E=fromParsed(parseReceipt(text,D.rate));if(keep.id){E.id=keep.id;E.rec=keep.rec}E.note=keep.note||'';showSv=!!E.saved;if(!E.id)E.match=findMatch(E)}
 else if(filled&&text.trim())toast('Photo attached. Your items were kept.');
 E.img=id;E.ocr=text;view='form';draw();scrollTo(0,0)}
 async function prepOCR(){OCRP=m=>busy('Downloading reader… '+Math.round((m.progress||0)*100)+'%');try{busy('Downloading reader…');await ocrWorker();toast('Reader ready for offline use')}catch(e){toast('Download failed. Check your connection.')}busy(null);OCRP=null}
@@ -486,7 +486,7 @@ function listBody(){const t=D.tx.filter(x=>!q||(x.merchant+' '+x.note+' '+x.item
 if(!t.length)return `<div class="card muted">${q?'No matches.':'Nothing here yet. Tap Add to create a purchase.'}</div>`;
 let out='',cur='';t.forEach(x=>{const m=x.date.slice(0,7);if(m!==cur){cur=m;const g=t.filter(y=>y.date.startsWith(m));out+=`<div class="mh" data-m="${m}"><b>${MN(m)}</b><span class="muted">${g.length} · ${money(g.reduce((a,y)=>a+calc(y).total,0))}</span></div>`}
 out+=`<div class="card tap" onclick="show('${x.id}')"><div class="row sp"><b>${esc(x.merchant)}</b><b>${money(calc(x).total)}</b></div><div class="muted"><small>${x.date} · ${esc(Object.keys(bycat(x)).join(', '))}${x.fuel&&x.fuel.l?' · '+(+x.fuel.l)+' L':''}${x.rec?' · reoccurring':''}</small></div></div>`});return out}
-function listH(){return `<h1>Purchases</h1>${bkCard()}<div class="row">${monIn()}<input placeholder="Search" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=listBody()"></div><div id="ll" style="margin-top:6px">${listBody()}</div>`}
+function listH(){return `<h1>Purchases</h1>${bkCard()}${dupCard()}<div class="row">${monIn()}<input placeholder="Search" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=listBody()"></div><div id="ll" style="margin-top:6px">${listBody()}</div>`}
 const curMon=()=>ymd(new Date()).slice(0,7);
 const monIn=()=>`<button class="mbtn" onclick="openMP()">${MN(mon)}</button>`;
 const MNS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -522,7 +522,7 @@ const HINT={none:'No tax added.',all:'Tax is added to every item.',items:'Tax is
 function formH(){const m=E.mode,nOpen=E.note||showNote,cr=!E.id&&!E.rec;norm();
 const co=`<option value="" ${!E.split&&!E.cat?'selected':''}>Category</option>`+[...new Set([...D.cats,E.cat])].filter(Boolean).map(c=>`<option ${!E.split&&c===E.cat?'selected':''}>${esc(c)}</option>`).join('')+`<option value="__split" ${E.split?'selected':''}>Split…</option>`+(E.split?'<option value="__edit">Edit categories</option>':'');
 const mv=E.oth&&m==='items'?'items_o':m,tx=[['','Select tax'],['none','No tax'],['all',TX()+' · all'],['items',TX()+' · pick items']].concat(E.oth&&m==='items'?[['items_o',(+E.rate||0)+'% · pick items']]:[]).concat([['other','Other %…']]).concat(m==='items'?[['edit','Edit taxed items']]:[]).map(([v,l])=>`<option value="${v}" ${v===mv?'selected':''}>${l}</option>`).join('');
-return `<h1>${E.id?'Edit':'New'} purchase</h1>${E.img?thumbH(E.img,1):`<button class="pr" style="width:100%;margin-bottom:10px" onclick="pickPhoto()">Scan or add receipt photo</button>`}${E.flags&&E.flags.length?`<div class="card" style="border-color:var(--rd)"><b>Please check</b>${E.flags.map(f=>`<div style="margin-top:6px">• ${esc(f)}</div>`).join('')}<button class="sm" style="margin-top:8px" onclick="E.flags=null;$('#app').innerHTML=formH();tot()">Dismiss</button></div>`:''}<div class="card"><label>Date<input type="date" value="${E.date}" oninput="E.date=this.value"></label>
+return `<h1>${E.id?'Edit':'New'} purchase</h1>${E.img?thumbH(E.img,1):`<button class="pr" style="width:100%;margin-bottom:10px" onclick="pickPhoto()">Scan or add receipt photo</button>`}${matchH()}${E.flags&&E.flags.length?`<div class="card" style="border-color:var(--rd)"><b>Please check</b>${E.flags.map(f=>`<div style="margin-top:6px">• ${esc(f)}</div>`).join('')}<button class="sm" style="margin-top:8px" onclick="E.flags=null;$('#app').innerHTML=formH();tot()">Dismiss</button></div>`:''}<div class="card"><label>Date<input type="date" value="${E.date}" oninput="E.date=this.value"></label>
 <label>Store or description<input value="${esc(E.merchant)}" oninput="E.merchant=this.value"></label></div>
 <div class="card"><div id="items">${itemsH()}</div></div>
 ${toolsH()}<div class="duo"><select class="bx" onchange="catChg(this.value)">${co}</select><select class="bx" onchange="taxChg(this.value)">${tx}</select></div>
@@ -581,7 +581,7 @@ function toggleSplit(){E.split=!E.split;if(E.split)E.brush=D.cats.find(c=>c!==E.
 function saveTx(){E.merchant=E.merchant.trim();if(E.fuel&&!E.fuel.l&&!E.fuel.ppl)E.fuel=null;sync();E.items.forEach(i=>{if(!i.cat)i.cat='No description'});if(!E.mode)E.mode='none';E.items=E.items.filter(i=>i.name.trim()||i.amt);
 if(!E.merchant)return toast('Add a store or description');if(!E.items.length)return toast('Add at least one item with a price');if(!E.date)return toast('Pick a date');E.u=Date.now();if(E.img){delete E.arc;delete E.th}
 if(E.id){const old=D.tx.find(t=>t.id===E.id);if(old&&old.img&&old.img!==E.img)imgDel(old.img);D.tx[D.tx.findIndex(t=>t.id===E.id)]=E}else{E.id=uid();E.rate=E.oth?E.rate:D.rate;if(E.rep&&E.rep!=='none'){const r={id:uid(),merchant:E.merchant,items:JSON.parse(JSON.stringify(E.items)),mode:E.mode,manual:E.manual,rate:E.rate,note:E.note,freq:E.rep,day:E.rday||1,n:E.rn||1,on:true,u:Date.now(),next:E.date};r.next=adv(r);D.rec.push(r);E.rec=r.id}D.tx.push(E)}
-learn(E.items);E.flags=null;sel=E.id;E=null;DR=null;runRec();save();view='det';draw();toast('Saved');scrollTo(0,0)}
+learn(E.items);E.flags=null;delete E.match;sel=E.id;E=null;DR=null;runRec();save();view='det';draw();toast('Saved');scrollTo(0,0)}
 
 /* ---------- reports ---------- */
 function repH(){const t=D.tx.filter(x=>x.date.startsWith(mon));let s=0,tx=0,sv=0,fl=0,fc=0,fn=0,cat={},it={};
@@ -648,7 +648,7 @@ modal(`<h3>Backup ready</h3><p>${D.tx.length} purchase${D.tx.length==1?'':'s'}${
 async function bkSave(){if(!BK)return;const ok=await saveFile(BK.blob,BK.name);if(!ok)return;BK=null;D.bk.at=Date.now();bkLater=false;save();closeM();draw();toast('Backup saved')}
 async function packBackup(p,wi){const im=[],meta={};let off=0;
 if(wi)for(const t of D.tx)if(t.img&&!meta[t.img]){const v=await itx('readonly',s=>s.get(t.img)).catch(()=>null);if(v&&v.buf){meta[t.img]=[v.type,off,v.buf.byteLength];im.push(v.buf);off+=v.buf.byteLength}}
-const j=new TextEncoder().encode(JSON.stringify({app:'ledger',v:1,at:Date.now(),D:{tx:D.tx,rec:D.rec,cats:D.cats,alias:D.alias||{},del:D.del||{}},img:meta})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,j.length);
+const j=new TextEncoder().encode(JSON.stringify({app:'ledger',v:1,at:Date.now(),D:{tx:D.tx,rec:D.rec,cats:D.cats,alias:D.alias||{},del:D.del||{},nodup:D.nodup,sheet:D.sheet},img:meta})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,j.length);
 const plain=await new Blob([len,j,...im]).arrayBuffer(),s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(p,s),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain);
 return{blob:new Blob([MAGIC,s,iv,c],{type:'application/octet-stream'}),n:im.length}}
 async function openBackup(buf,p){const u=new Uint8Array(buf),M=MAGIC.length;if(u.length<M+28||new TextDecoder().decode(u.subarray(0,M))!=='LEDGERBK1')throw new Error('notbk');
@@ -668,7 +668,7 @@ const ix=new Map(D.tx.map((t,k)=>[t.id,k]));
 (I.tx||[]).forEach(t=>{if(!t||!t.id||gone(t,del))return;const k=ix.get(t.id);if(k==null){D.tx.push(t);ix.set(t.id,D.tx.length-1);a++}else if((t.u||0)>(D.tx[k].u||0)){const o=D.tx[k];if(t.img&&o.img&&t.img!==o.img&&!imgs[t.img])t.img=o.img;D.tx[k]=t;u++}});
 (I.rec||[]).forEach(x=>{if(!x||!x.id||gone(x,del))return;const k=D.rec.findIndex(y=>y.id===x.id);if(k<0){D.rec.push(x);return}const y=D.rec[k],w=(x.u||0)>(y.u||0)?x:y;if(x.next&&y.next)w.next=x.next>y.next?x.next:y.next;D.rec[k]=w});
 (I.cats||[]).forEach(c=>{if(c&&!D.cats.some(x=>x.toLowerCase()===String(c).toLowerCase()))D.cats.push(c)});
-D.alias=D.alias||{};for(const k in I.alias||{})if(!D.alias[k])D.alias[k]=I.alias[k];
+Object.assign(D.nodup,I.nodup||{});for(const k in I.sheet||{})D.sheet[k]=Math.max(D.sheet[k]||0,I.sheet[k]);D.alias=D.alias||{};for(const k in I.alias||{})if(!D.alias[k])D.alias[k]=I.alias[k];
 for(const t of D.tx)if(t.img&&imgs[t.img]){const have=await itx('readonly',s=>s.count(t.img)).catch(()=>0);if(!have){await itx('readwrite',s=>s.put(imgs[t.img],t.img));p++}}
 runRec();await save();imgGC();return{a,u,r,p}}
 async function imgGC(){try{const keep=new Set(D.tx.map(t=>t.img).filter(Boolean));[E,DR&&DR.E].forEach(x=>{if(x&&x.img)keep.add(x.img)});const ks=await itx('readonly',s=>s.getAllKeys());for(const k of ks)if(typeof k==='string'&&k[0]==='r'&&!keep.has(k))await imgDel(k)}catch(e){}}
@@ -714,9 +714,82 @@ function bkSetH(){const b=D.bk;return `<div class="card"><h3>Backup and sync</h3
 <div class="muted" style="margin:8px 0"><small>Last backup from this device: ${b.at?new Date(b.at).toLocaleDateString()+' ('+ago(b.at)+')':'never'}</small></div>
 <label style="margin:0">Remind me to back up<select onchange="D.bk.every=+this.value;bkLater=false;save()">${[[0,'Never'],[7,'Every week'],[14,'Every 2 weeks'],[30,'Every month']].map(([v,l])=>`<option value="${v}" ${v===b.every?'selected':''}>${l}</option>`).join('')}</select></label></div>`}
 
+/* ---------- duplicates and matching ---------- */
+const cents=t=>Math.round(calc(t).total*100),pairK=(a,b)=>[a,b].sort().join('|'),cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
+function dupPairs(){const g={},out=[];D.tx.forEach(t=>{const k=t.date+'|'+cents(t);(g[k]=g[k]||[]).push(t)});
+for(const k in g){const L=g[k];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(!D.nodup[pairK(L[i].id,L[j].id)])out.push([L[i].id,L[j].id])}return out}
+const named=t=>t.items.filter(i=>(i.name||'').trim()&&i.amt).length;
+const rich=t=>named(t)*3+(t.img||t.arc?4:0)+(t.ocr?1:0)+(t.note?1:0)+(t.merchant?1:0)+(t.time?1:0);
+function combine(a,b){const x=rich(a)>=rich(b)?a:b,y=x===a?b:a,m=cl(x);m.id=a.id;
+const src=named(y)>named(x)?y:x,oth=src===x?y:x;if(src===y)['items','mode','rate','oth','taxFixed','manual'].forEach(k=>m[k]=cl(y[k]));
+const oc=[...new Set(oth.items.map(i=>i.cat).filter(c=>c&&c!=='No description'))];if(oc.length===1)m.items.forEach(i=>{if(!i.cat||i.cat==='No description')i.cat=oc[0]});
+const cs=t=>[...new Set(t.items.map(i=>i.cat).filter(c=>c&&c!=='No description'))],sh=[x,y].find(t=>t.src==='sheet');if(sh&&cs(sh).length===1&&cs(m).length<=1)m.items.forEach(i=>i.cat=cs(sh)[0]);
+['merchant','time','fuel','saved','rec','ocr'].forEach(k=>{if(!m[k]&&y[k])m[k]=cl(y[k])});
+if(!m.img&&!m.arc){if(y.img)m.img=y.img;else if(y.arc){m.arc=cl(y.arc);m.th=y.th}}
+m.note=[...new Set([x.note,y.note].map(s=>(s||'').trim()).filter(Boolean))].join('\n');
+if(!(a.smp&&b.smp))delete m.smp;['flags','match','pick','ask','brush'].forEach(k=>delete m[k]);m.u=Date.now();return m}
+async function doMerge(aid,bid){const a=D.tx.find(t=>t.id===aid),b=D.tx.find(t=>t.id===bid);if(!a||!b)return;const m=combine(a,b);
+D.tx[D.tx.findIndex(t=>t.id===aid)]=m;D.tx=D.tx.filter(t=>t.id!==bid);D.del[bid]=Date.now();[a.img,b.img].forEach(i=>{if(i&&i!==m.img)imgDel(i)});await save()}
+function dupCard(){const n=dupPairs().length;return n?`<div class="card" style="border-color:var(--rd)"><b>${n} possible duplicate${n==1?'':'s'}</b><div class="muted"><small>Purchases on the same day with the same total.</small></div><button class="sm pr" style="margin-top:8px" onclick="dupShow(0)">Review</button></div>`:''}
+const dsum=t=>`<div class="card" style="margin:0"><b>${esc(t.merchant||'(no store)')}</b><div class="muted"><small>${t.date}${t.time?' · '+t.time:''}</small></div><div><b>${money(calc(t).total)}</b></div><small class="muted">${t.items.length} item${t.items.length==1?'':'s'}${t.img||t.arc?' · photo':''}${t.note?' · notes':''}<br>${esc(Object.keys(bycat(t)).join(', '))}</small>${t.items.slice(0,6).map(i=>`<div><small>${esc(i.name||'Item')}${i.amt?' '+money(i.amt):''}</small></div>`).join('')}${t.items.length>6?'<small class="muted">…</small>':''}</div>`;
+function dupShow(i){const P=dupPairs();if(!P.length){closeM();draw();return toast('No more duplicates')}i=Math.min(i,P.length-1);const[a,b]=P[i].map(id=>D.tx.find(t=>t.id===id));
+modal(`<h3>Possible duplicate ${i+1} of ${P.length}</h3><div class="duo" style="max-height:52vh;overflow:auto">${dsum(a)}${dsum(b)}</div><p class="muted" style="margin:0 0 8px"><small>Merging keeps everything from both: items, photo, notes and details become one purchase.</small></p>
+<button class="pr" style="width:100%" onclick="doMerge('${a.id}','${b.id}').then(()=>{toast('Merged');dupShow(${i})})">Merge into one</button><div class="row" style="margin-top:8px"><button onclick="D.nodup['${pairK(a.id,b.id)}']=1;save();dupShow(${i})">Not a duplicate</button>${P.length>1?`<button onclick="dupShow(${(i+1)%P.length})">Skip</button>`:''}<button onclick="closeM();draw()">Close</button></div>`)}
+function findMatch(e){const c=cents(e);if(!c)return null;const dd=d=>Math.abs(new Date(d)-new Date(e.date))/864e5;
+const L=D.tx.filter(t=>t.id!==e.id&&Math.abs(cents(t)-c)<=1&&dd(t.date)<=2).sort((a,b)=>dd(a.date)-dd(b.date)||(a.img||a.arc?1:0)-(b.img||b.arc?1:0));return L.length?L[0].id:null}
+function matchH(){const t=E.match&&D.tx.find(x=>x.id===E.match);return t?`<div class="card" style="border-color:var(--ac)"><b>This receipt matches a purchase you already have</b><div style="margin-top:4px">${esc(t.merchant||'(no store)')} · ${t.date} · ${money(calc(t).total)}</div><div class="row" style="margin-top:8px"><button class="sm pr" onclick="attachMatch()">Add to that purchase</button><button class="sm" onclick="E.match=null;$('#app').innerHTML=formH();tot()">Keep as new</button></div></div>`:''}
+async function attachMatch(){const t=D.tx.find(x=>x.id===E.match);if(!t)return;sync();const e=cl(E);e.items=e.items.filter(i=>(i.name||'').trim()||i.amt);e.items.forEach(i=>{if(!i.cat)i.cat='No description'});if(!e.mode)e.mode='none';e.id='new';
+const m=combine(t,e);D.tx[D.tx.findIndex(x=>x.id===t.id)]=m;if(t.img&&t.img!==m.img)imgDel(t.img);if(E.img&&E.img!==m.img)imgDel(E.img);learn(m.items);sel=m.id;E=null;DR=null;await save();view='det';draw();scrollTo(0,0);toast('Receipt added to the purchase')}
+
+/* ---------- spreadsheet import (.xlsx from Google Sheets / Excel) ---------- */
+async function unzipAll(buf){const u=new Uint8Array(buf),v=new DataView(buf),de=new TextDecoder(),out={};let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)throw new Error('zip');
+let p=v.getUint32(e+16,true);const N=v.getUint16(e+10,true);
+for(let k=0;k<N;k++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nm=de.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+if(!/\.(xml|rels)$/.test(nm))continue;const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u.slice(s,s+cs);
+out[nm]=m===0?de.decode(raw):m===8?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():''}return out}
+const XD=s=>new DOMParser().parseFromString(s||'<x/>','application/xml'),tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)],xt=n=>tags(n,'t').filter(t=>!t.closest||!t.parentNode||t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+const xpath=(base,t)=>{if(!t)return '';if(t[0]==='/')return t.slice(1);const p=base.split('/');p.pop();t.split('/').forEach(x=>{if(x==='..')p.pop();else if(x!=='.')p.push(x)});return p.join('/')};
+async function readXlsx(buf){const z=await unzipAll(buf),rel={};if(!z['xl/workbook.xml'])throw new Error('notxlsx');
+tags(XD(z['xl/_rels/workbook.xml.rels']),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target'));const ss=tags(XD(z['xl/sharedStrings.xml']),'si').map(xt);
+return tags(XD(z['xl/workbook.xml']),'sheet').map(s=>{const rid=s.getAttribute('r:id')||[...s.attributes].find(a=>a.localName==='id').value,path=xpath('xl/workbook.xml',rel[rid]),cells={},notes={};
+tags(XD(z[path]),'c').forEach(c=>{const t=c.getAttribute('t'),vn=tags(c,'v')[0];let v=vn?vn.textContent:'';if(t==='s')v=ss[+v]||'';else if(t==='inlineStr')v=xt(c);cells[c.getAttribute('r')]={v,n:(!t||t==='n')&&v!==''}});
+tags(XD(z[path.replace(/([^/]+)$/,'_rels/$1.rels')]),'Relationship').forEach(r=>{if(/comments$/.test(r.getAttribute('Type')))tags(XD(z[xpath(path,r.getAttribute('Target'))]),'comment').forEach(c=>notes[c.getAttribute('ref')]=xt(c))});
+return{name:s.getAttribute('name'),cells,notes}})}
+const MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function sDate(c,yr){if(!c||c.v==='')return null;if(c.n){const n=+c.v;return n>20000&&n<80000?new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5).toISOString().slice(0,10):null}
+const s=String(c.v).trim().toLowerCase();let m=s.match(/^([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}))?$/);
+if(m){const mi=MO.indexOf(m[1].slice(0,3)),d=+m[2];return mi<0||d<1||d>31?null:(m[3]||yr)+'-'+pad(mi+1)+'-'+pad(d)}
+if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))return(m[3].length==2?'20'+m[3]:m[3])+'-'+pad(+m[1])+'-'+pad(+m[2]);return null}
+const snum=c=>{if(!c||c.v==='')return NaN;if(c.n)return +c.v;const s=String(c.v).replace(/[$,\s]/g,'');return/^-?\d*\.?\d+$/.test(s)?+s:NaN};
+function noteItems(t){const items=[],rest=[];String(t||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^(.*?)[\s:-]*\$\s*(-?\d+(?:\.\d{1,2})?)\s*$/)||l.match(/^(.*?)\s+(-?\d+\.\d{2})$/);if(m&&m[1].trim())items.push({name:m[1].trim(),amt:+m[2]});else rest.push(l)});return{items,rest}}
+function sheetPlan(sheets){const CM={},newCats=[],seen={},plan={add:[],skip:0,dup:0,per:[],newCats};D.cats.forEach(c=>CM[c.toLowerCase()]=c);
+const have={};D.tx.forEach(t=>{const k=t.date+'|'+cents(t);have[k]=(have[k]||0)+1});
+const cat=r=>{r=String(r||'').trim();if(!r)return 'Other';const k=r.toLowerCase();if(!CM[k]){CM[k]=r[0].toUpperCase()+r.slice(1);newCats.push(CM[k])}return CM[k]};
+sheets.forEach(sh=>{const ym=sh.name.match(/\b(19|20)\d{2}\b/),yr=ym?ym[0]:String(new Date().getFullYear());let n=0;
+const rows=[...new Set(Object.keys(sh.cells).map(k=>+k.replace(/^[A-Z]+/,'')))].sort((a,b)=>a-b);
+rows.forEach(r=>{const g=k=>sh.cells[k+r],date=sDate(g('A'),yr),tot=snum(g('B'));if(!date||!tot)return;
+const cr=String((g('C')||{}).v||'').trim(),c=cat(cr),tn=snum(g('D')),store=String((g('E')||{}).v||'').trim(),f=snum(g('F')),{items,rest}=noteItems(sh.notes['C'+r]);
+const tax=tn>0?Math.round(tn*100)/100:0,pre=Math.round((tot-tax)*100)/100,tf=tax>0;let it=items.map(i=>({name:i.name,qty:1,amt:i.amt,cat:c,taxed:tf}));
+const diff=Math.round((pre-it.reduce((a,i)=>a+i.amt,0))*100)/100;if(!it.length)it=[{name:cr||store||'Purchase',qty:1,amt:pre,cat:c,taxed:tf}];else if(Math.abs(diff)>=0.01)it.push({name:'Other items',qty:1,amt:diff,cat:c,taxed:tf});
+const t={id:uid(),u:Date.now(),date,time:'',merchant:store||cr||'Purchase',items:it,mode:tf?'all':'none',rate:D.rate,taxFixed:tf?tax:null,manual:0,note:rest.join('\n'),saved:f>0?Math.round(f*100)/100:0,fuel:null,src:'sheet'};
+const k=date+'|'+cents(t);t.sk=k;n++;const s=seen[k]=(seen[k]||0)+1;if(s<=(D.sheet[k]||0)){plan.skip++;return}if(have[k]){have[k]--;plan.dup++}plan.add.push(t)});
+if(n)plan.per.push({name:sh.name,n,yr,assumed:!ym})});return plan}
+let SHEET=null;
+function sheetOpen(){pickFile(async f=>{busy('Reading spreadsheet…');let sh;try{sh=await readXlsx(await f.arrayBuffer())}catch(e){busy(null);return toast(/\.xlsx$/i.test(f.name)?'Couldn’t read that spreadsheet':'Choose the Excel (.xlsx) copy of your sheet')}
+const P=SHEET=sheetPlan(sh);busy(null);if(!P.per.length)return toast('No purchases found. Dates go in column A and totals in column B.');
+modal(`<h3>Import spreadsheet</h3>${P.per.map(s=>`<div class="row sp"><span>${esc(s.name)}${s.assumed?` <small class="muted">(year ${s.yr} assumed)</small>`:''}</span><span>${s.n} row${s.n==1?'':'s'}</span></div>`).join('')}<hr>
+<div class="row sp"><span>New purchases to add</span><b>${P.add.length}</b></div>${P.skip?`<div class="row sp"><span>Already imported before</span><b>${P.skip}</b></div>`:''}
+${P.dup?`<div class="row sp"><span>Look like purchases already in the app</span><b>${P.dup}</b></div><small class="muted">You’ll be asked whether to merge these after importing.</small>`:''}${P.newCats.length?`<p class="muted" style="margin:8px 0 0"><small>New categories: ${esc(P.newCats.join(', '))}</small></p>`:''}
+<div class="row" style="margin-top:12px"><button onclick="SHEET=null;closeM()">Cancel</button><button class="pr" ${P.add.length?'':'disabled'} onclick="sheetGo()">Import</button></div>`)})}
+async function sheetGo(){const P=SHEET;if(!P)return;SHEET=null;P.newCats.forEach(c=>{if(!D.cats.includes(c))D.cats.push(c)});const by={};
+P.add.forEach(t=>{D.tx.push(t);D.sheet[t.sk]=(D.sheet[t.sk]||0)+1;(by[t.sk]=by[t.sk]||[]).push(t.id)});
+Object.values(by).forEach(L=>{for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)D.nodup[pairK(L[i],L[j])]=1});
+await save();closeM();view='list';draw();toast('Imported '+P.add.length+' purchase'+(P.add.length==1?'':'s'));if(dupPairs().length)dupShow(0)}
+const sheetSetH=()=>`<div class="card"><h3>Import from spreadsheet</h3><small class="muted">Brings in purchases from your spreadsheet saved as Excel (.xlsx). Column A date, B total paid, C category (items in the cell’s note), D tax, E store, F amount saved. Rows you’ve imported before are skipped, so you can import an updated copy any time.</small><button style="margin-top:8px;width:100%" onclick="sheetOpen()">Open spreadsheet</button></div>`;
+
 /* ---------- settings ---------- */
 function setH(){return `<h1>Settings</h1>
-${bkSetH()}<div class="card"><h3>Categories</h3>${D.cats.map((c,k)=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(c)}</span><button class="sm dg" onclick="rmCat(${k})">${conf==='c'+k?'Confirm':'Remove'}</button></div>`).join('')}
+${bkSetH()}${sheetSetH()}<div class="card"><h3>Categories</h3>${D.cats.map((c,k)=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(c)}</span><button class="sm dg" onclick="rmCat(${k})">${conf==='c'+k?'Confirm':'Remove'}</button></div>`).join('')}
 <div class="row" style="margin-top:8px"><input id="nc" placeholder="New category"><button class="sm" style="flex:none" onclick="addCat()">Add</button></div>
 <small class="muted">Removing a category keeps it on past entries.</small></div>
 ${arcSetH()}<div class="card"><h3>Receipt scanning</h3><label class="chk" style="margin-bottom:8px"><input type="checkbox" ${D.autocrop===false?'':'checked'} onchange="D.autocrop=this.checked;save()">Auto-crop photos (turn off when using a scanner)</label><button class="sm" onclick="prepOCR()">Download reader for offline use</button><br><small class="muted">The reader downloads once (about 5 MB) the first time you scan with internet. After that it works offline.</small></div>
