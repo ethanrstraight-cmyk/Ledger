@@ -187,193 +187,7 @@ const cs=[...new Set(e.items.map(i=>i.cat).filter(Boolean))];
 if(!cs.length&&e.fuel&&D.cats.includes('Transport'))e.cat='Transport';
 if(cs.length===1&&e.items.every(i=>i.cat))e.cat=cs[0];else if(cs.length){e.split=true;e.cat=cs[0];e.brush=cs[0]}
 return e}
-function importReceipt(text){E=fromParsed(parseReceipt(text,D.rate));showNote=false;showSv=!!E.saved;DR=null;view='form';draw();scrollTo(0,0)}
 
-/* ---------- sample receipts (for testing the parser; remove later) ---------- */
-const SAMPLES=[
-{n:'Costco gas',t:`TRANSACTION RECORD
-280369 Costco 00543
-11588 Sarcee Trail NW
-Calgary, T3R 0A1
-PUMP: 14
-GRADE: Unleaded
-LTRS: 44.900
-PRICE/LTR: $ 1.459
-FUEL SALE: $ 65.51
-TRANSACTION#: 82506
-GST INCLUDED = $ 3.11
-GST #121476329
-TYPE: PURCHASE
-AMT: $ 65.51
-DATE: 2025/02/03
-TIME: 19:27:29`},
-{n:'Centex',t:`Centex
-25238 Twp Rd 254A
-MD of Rocky, AB
-T3L 2P9
-403-547-0515
-DATE: 2025-01-27 TIME: 11:27:12
-STORE #: 14002 TRANS #: 692750
-GST: 750314486
-PRODUCT QTY PRICE AMOUNT
-Reco Turbo Power G 1 24.99 24.99 G
-GST 5.0000% 1.25
-TOTAL CAD $ 26.24
-DEBIT $ 26.24
-PURCHASE
-INTERAC
-G - GST @ 5.0000%`},
-{n:'Safeway',t:`SAFEWAY
-Safeway Crowfoot
-99 Crowfoot Crescent
-Phone 403.239.9000
-GST# 895588788RT0001
-GROCERY
-Sauce Rib & Chicken $5.79 C
-Sauce Rib & Chicken $5.79 C
-Cheese Slices Havart $4.99 C
-YOU SAVED $0.80
-PRODUCE
-Pepper Swt Bell Grn $1.48 C
-0.225 kg @ $6.59 / kg
-YOU SAVED $0.74
-SUBTOTAL $18.05
-TOTAL TAX $0.00
-TOTAL $18.05
-Master Card TENDER $18.05
-Cash CHANGE $0.00
-NUMBER OF ITEMS 4
-***YOUR SAVINGS***
-Discounts & Specials $1.54
-Your Total Savings $1.54
-Percentage Savings 8%
-** Purchase
-DATE 01/27/2025
-TIME 17:55:31`},
-{n:'Costco poutine',t:`COSTCO WHOLESALE
-NW Calgary #543
-11588 Sarcee Trail NW
-Calgary, AB T3R 0A1
-Order Number:
-376
-18691 POUTINE 6.99
-TAX 0.00
-**** TOTAL 6.99
-ACCT: INTERAC FLASH DEFAULT
-AUTH #: 230111 2025/02/03 19:30:10
-Invoice Number: 233265
-Purchase - Interac
-AMOUNT: $6.99
-TOTAL NUMBER OF ITEMS SOLD = 1
-G = GST P=PST`},
-{n:'Costco self-checkout',t:`Costco WHOLESALE
-NW Calgary #543
-11588 Sarcee Trail NW
-SELF-CHECKOUT
-1412017 BECEL 2X1.22 16.99
-1782 CHOC MILK 4L 6.68
-ENVIRO FEE C 0.05
-DEPOSIT CL 0.25
-457 HOMO MILK 6.08
-ENVIRO FEE C 0.05
-DEPOSIT CL 0.25
-SUBTOTAL 30.35
-TAX 0.00
-**** TOTAL 30.35
-ACCT: MASTERCARD
-AUTH #: 4310E 2025/01/27 17:31:43
-AMOUNT: $30.35
-TOTAL NUMBER OF ITEMS SOLD = 3
-G = GST P=PST`},
-{n:'Canna Cabana',t:`Canna Cabana - Airdrie Mackenzie - 595
-595
-403 MacKenzie Way SW #6128
-Airdrie, AB T4B 0V7, CA
-(403)980-9822
-Terminal: Terminal 1
-Employee: 3830
-Completed Date: Sun Nov 01 2026 09:44 PM
-TIL Cherry Lime Blast Vape Cartridge Sativa 1 g - Good Supply
-[SKU : 2029972]
-Lot Number : 3101743150
-1 x $22.01 each
-Regular Price: $25.99
-Our Price: $22.01
-SubTotal: $22.01
-GST: $1.10
-Total: $23.11
-Paid: $23.11
-Due: $0.00
-Change: $0.00
-Received Payment:
-Debit: $23.11
-You Saved: $3.98
-Order #74171735`},
-{n:'Five Guys',t:`FIVE GUYS
-Airdrie #1236
-100 Sierra Springs Dr SE
-Airdrie, AB T4B 3G6
-(403) 948-1816
-GST#: 833611866 RT0001
-11-16-2026 01:33 PM
-FIVE GUYS
-ORDER 78
-1 Little Cheeseburger 9.69
-MAYO
-RELISH
-LETTUCE
-Extra PICKLE
--->KETCHUP
-1 Large Fry 6.99
-Interac $17.51
-Subtotal $16.68
-GST 5% $0.83
-Payment $17.51
-Change Due $0.00`},
-{n:'Dynamite vape',t:`Dynamite vape Airdrie 1
-30 Market Boulevard Southeast
-unit 103
-Airdrie, Alberta, T4A 0K9
-Canada
-(780) 616-6083
-Sales Receipt
-18/11/2026 5:47 pm
-Ticket:220000160869
-Items # Price
-DOOZY 5000 Disposable (Excise AB 1 $20.00
-Tax Included) Peach Berry 20mg
-Fee total $0.00
-Subtotal $20.00
-GST ($20.00 @ 5%) $1.00
-Total Tax $1.00
-Total $21.00
-PAYMENTS
-Credit Card $21.00`},
-{n:'McDonald’s (meal discount)',t:`Coopers Town Promenade
-900-401 Coopers Blvd SW
-Airdrie AB T4B 4J3
-Tel#: 403-945-0282
-Store#: 40613
-Welcome to McDonald's
-Call, text or email.
-148
-KS# 1 11/23/2026 10:00:21
-QTY ITEM TOTAL
-1 Chicken McMuffin EVM 5.10
-1 Hash Brown
-1 Chicken McMuffin
-Ask Me
-1 S Coffee
-Ask Me
-Subtotal 5.10
-Employee Meal Discount -2.55
-Subtotal 2.55
-GST 0.13
-Take-Out Total 2.68
-GIFT CARD 2.68
-Change 0.00
-Updated Balance: $0.09`}
-];
 
 /* ---------- receipt images (IndexedDB) ---------- */
 let IDB=null;const idb=()=>IDB||(IDB=new Promise((ok,no)=>{const r=indexedDB.open('ledger_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
@@ -795,14 +609,12 @@ ${bkSetH()}${sheetSetH()}<div class="card"><h3>Categories</h3>${D.cats.map((c,k)
 ${arcSetH()}<div class="card"><h3>Receipt scanning</h3><label class="chk" style="margin-bottom:8px"><input type="checkbox" ${D.autocrop===false?'':'checked'} onchange="D.autocrop=this.checked;save()">Auto-crop photos (turn off when using a scanner)</label><button class="sm" onclick="prepOCR()">Download reader for offline use</button><br><small class="muted">The reader downloads once (about 5 MB) the first time you scan with internet. After that it works offline.</small></div>
 <div class="card"><h3>Remembered items</h3>${Object.entries(D.alias||{}).map(([k,v])=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(k.slice(2))}${k[0]==='C'?' (code)':''} → <b>${esc(v.name)}</b>${v.cat?' <small class="muted">· '+esc(v.cat)+'</small>':''}</span><button class="sm dg" onclick="delAlias('${esc(k)}')">✕</button></div>`).join('')||'<small class="muted">Nothing yet. When you rename an item from a receipt and save, it’s remembered.</small>'}
 <div class="row" style="margin-top:8px"><input id="ar" placeholder="Printed text (e.g. SPK)"><input id="an" placeholder="Name"></div><button class="sm" style="margin-top:8px" onclick="addAlias()">Remember</button></div>
-<div class="card"><h3>Receipt reader test</h3><select id="smp" style="margin-bottom:8px">${SAMPLES.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('')}</select><button class="sm" onclick="importReceipt(SAMPLES[+$('#smp').value].t)">Load into Add form</button><div class="row" style="margin-top:8px"><button class="sm" onclick="addSamples()">Add all ${SAMPLES.length} as purchases</button><button class="sm dg" onclick="rmSamples()">Remove samples</button></div><br><small class="muted">Loads receipt text as if scanned. The camera and scanning come next.</small></div>
+${D.tx.some(t=>t.smp)?`<div class="card"><h3>Sample purchases</h3><small class="muted">${D.tx.filter(t=>t.smp).length} test purchases from the receipt samples are still in your list.</small><br><button class="sm dg" style="margin-top:8px" onclick="rmSamples()">Remove sample purchases</button></div>`:''}
 ${LOCK?`<div class="card"><h3>Change passphrase</h3><label>New passphrase<input id="n1" type="password" autocomplete="off"></label><label>Confirm<input id="n2" type="password" autocomplete="off"></label><button onclick="chPass()">Change</button></div>`:''}
 <div class="row">${LOCK?'<button onclick="lock()">Lock now</button>':''}<button class="dg" onclick="erase()">${conf==='erase'?'Tap again to erase everything':'Erase all data'}</button></div>
 <p class="muted"><small>${LOCK?'Data is encrypted on this device only and locks after 5 minutes idle. ':'Passphrase lock is off for testing. '}Nothing leaves this device unless you save a backup or archive file.</small></p>`}
 function addAlias(){const r=normKey($('#ar').value),n=$('#an').value.trim();if(!r||!n)return toast('Enter both the printed text and a name');D.alias=D.alias||{};D.alias['N:'+r]={name:n,cat:''};save();draw();toast('Remembered')}
 function delAlias(k){delete D.alias[k];save();draw()}
-const SC={'Costco gas':'Transport','Safeway':'Groceries','Costco poutine':'Dining','Costco self-checkout':'Groceries','Five Guys':'Dining','McDonald\u2019s (meal discount)':'Dining'};
-function addSamples(){D.tx.forEach(t=>{if(t.smp)D.del[t.id]=Date.now()});D.tx=D.tx.filter(t=>!t.smp);SAMPLES.forEach(x=>{const e=fromParsed(parseReceipt(x.t,D.rate));const c=e.cat||SC[x.n]||'Other';e.items=e.items.filter(i=>i.name.trim()||i.amt);e.items.forEach(i=>i.cat=i.cat||c);e.cat=c;e.split=new Set(e.items.map(i=>i.cat)).size>1;if(!e.mode)e.mode='none';delete e.flags;e.id=uid();e.u=Date.now();e.smp=true;D.tx.push(e)});save();toast('Added '+SAMPLES.length+' sample purchases');go('list')}
 function rmSamples(){const n=D.tx.length;D.tx.forEach(t=>{if(t.smp)D.del[t.id]=Date.now()});D.tx=D.tx.filter(t=>!t.smp);save();draw();toast('Removed '+(n-D.tx.length)+' samples')}
 function addCat(){const v=$('#nc').value.trim();if(!v)return;if(D.cats.some(c=>c.toLowerCase()===v.toLowerCase()))return toast('Already exists');D.cats.push(v);save();draw()}
 function rmCat(k){if(conf!=='c'+k){conf='c'+k;return draw()}if(D.cats.length<2)return toast('Keep at least one category');D.cats.splice(k,1);conf='';save();draw()}
