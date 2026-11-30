@@ -287,8 +287,8 @@ function go(v){conf='';if(view==='form'&&v==='form')return;if(view==='form'&&E)D
 function show(id){sel=id;conf='';view='det';draw();scrollTo(0,0)}
 function draw(){const a=$('#app'),n=$('#nav');
 if(!key){n.innerHTML='';a.innerHTML=lockH();return}
-const ib=D.inv&&(autoDue().length||(!navigator.onLine&&D.inv.key&&!haveClose()&&!mktOpen()&&liveH().length))?' •':'';n.innerHTML=[['nw','Net Worth'],['list','Purchases'],['rep','Spending Breakdown'],['inv','Investments'],['set','Settings']].map(([v,l])=>`<button class="${view===v||(v==='list'&&view==='det')||(v==='rep'&&(view==='owe'||view==='bud'))||(v==='inv'&&view==='stk')||(v==='nw'&&view==='inc')?'on':''}" onclick="go('${v}')">${l}${v==='inv'?ib:''}</button>`).join('')+(!['form','scan','inv','stk'].includes(view)?`<button id="fab" aria-label="Add purchase" onclick="go('form')"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:'');
-a.innerHTML=({nw:nwH,inc:incH,list:listH,det:detH,form:formH,rep:repH,rec:recH,set:setH,scan:scanH,owe:oweH,bud:budH,inv:invH,stk:stkH})[view]();if(view==='form')tot();if(view==='scan')scanInit();if(view==='list')jumpMon()}
+const ib=D.inv&&(autoDue().length||(!navigator.onLine&&D.inv.key&&!haveClose()&&!mktOpen()&&liveH().length))?' •':'';n.innerHTML=[['nw','Net Worth'],['list','Purchases'],['rep','Spending Breakdown'],['inv','Investments'],['set','Settings']].map(([v,l])=>`<button class="${view===v||(v==='list'&&view==='det')||(v==='rep'&&(view==='owe'||view==='bud'))||(v==='inv'&&view==='stk')||(v==='nw'&&(view==='inc'||view==='ind'))?'on':''}" onclick="go('${v}')">${l}${v==='inv'?ib:''}</button>`).join('')+(!['form','scan','inv','stk'].includes(view)?`<button id="fab" aria-label="Add purchase" onclick="go('form')"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:'');
+a.innerHTML=({nw:nwH,inc:incH,ind:indH,list:listH,det:detH,form:formH,rep:repH,rec:recH,set:setH,scan:scanH,owe:oweH,bud:budH,inv:invH,stk:stkH})[view]();if(view==='form')tot();if(view==='scan')scanInit();if(view==='list')jumpMon()}
 function lockH(){const f=isFirst();return `<h1>Ledger</h1><div class="card"><p class="muted">${f?'Create a passphrase to encrypt your data on this device. There is no recovery if you forget it.':'Enter your passphrase to unlock.'}</p>
 <label>Passphrase<input id="p1" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doUnlock()"></label>
 ${f?'<label>Confirm passphrase<input id="p2" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')doUnlock()"></label>':''}
@@ -530,11 +530,25 @@ let IN=null;
 function incH(){const L=(D.inc||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0)),y=ymd(new Date()).slice(0,4),Y=L.filter(x=>x.date.startsWith(y)),P=Y.filter(x=>x.ph);
 const an=id=>{const a=(D.acc.a||[]).find(x=>x.id===id);return a?a.name:''};let out='',cur='';
 L.forEach(x=>{const m=x.date.slice(0,7);if(m!==cur){cur=m;out+=`<div class="mh"><b>${MN(m)}</b><span class="muted">${mny(L.filter(z=>z.date.startsWith(m)).reduce((a,z)=>a+z.amt,0))}</span></div>`}
-out+=`<div class="card tap" onclick="incM('${x.id}')"><div class="row sp"><b>${esc(x.from||IK[x.k])}</b><b style="color:var(--ac)">+${mny(x.amt)}</b></div><div class="muted"><small>${MDs(x.date)} · ${IK[x.k]||'Other'}${x.ph?` · ${+phHrs(x.ph).toFixed(2)} h · gross ${mny(phGross(x.ph))} · deductions ${mny(phDed(x.ph))}`:''}${an(x.acct)?' · into '+esc(an(x.acct)):''}${x.note?' · '+esc(x.note):''}</small></div></div>`});
+out+=`<div class="card tap" onclick="incGo('${x.id}')"><div class="row sp"><b>${esc(x.from||IK[x.k])}</b><b style="color:var(--ac)">+${mny(x.amt)}</b></div><div class="muted"><small>${MDs(x.date)} · ${IK[x.k]||'Other'}${x.ph?` · ${+phHrs(x.ph).toFixed(2)} h · gross ${mny(phGross(x.ph))} · deductions ${mny(phDed(x.ph))}`:''}${an(x.acct)?' · into '+esc(an(x.acct)):''}${x.note?' · '+esc(x.note):''}</small></div></div>`});
 return `<button class="lk" onclick="go('nw')">‹ Back</button><h1>Income</h1>
 <div class="card"><div class="muted">Received in ${y}</div><div class="big">${mny(Y.reduce((a,x)=>a+x.amt,0))}</div>${P.length?`<small class="muted">Paycheques: ${+P.reduce((a,x)=>a+phHrs(x.ph),0).toFixed(2)} hours · gross ${mny(P.reduce((a,x)=>a+phGross(x.ph),0))} · deductions ${mny(P.reduce((a,x)=>a+phDed(x.ph),0))} · take-home ${mny(P.reduce((a,x)=>a+x.amt,0))}</small>`:''}</div>
 <div class="row" style="margin-bottom:10px"><button class="pr" onclick="incM()">Add income</button></div>${out||'<div class="card muted">No income yet.</div>'}`}
 const phHrs=p=>(p.hrs||[]).reduce((a,x)=>a+(+x.h||0),0);
+let incSel=null;
+function incGo(id){incSel=id;conf='';view='ind';draw();scrollTo(0,0)}
+function indH(){const x=(D.inc||[]).find(y=>y.id===incSel);if(!x){view='inc';return incH()}const a=(D.acc.a||[]).find(y=>y.id===x.acct),p=x.ph,g=p?phGross(p):0,d=p?phDed(p):0,h=p?phHrs(p):0,n=r2(g-d);
+return `<button class="lk" onclick="go('inc')">‹ Back</button><div class="card"><div class="muted">${MDs(x.date)} · ${IK[x.k]||'Other'}${a?' · into '+esc(a.name):''}</div><h1 style="margin:2px 0">${esc(x.from||IK[x.k]||'Income')}</h1><div class="big" style="color:var(--ac)">+${mny(x.amt)}</div></div>
+${p?`<div class="card"><h3>Hours</h3>${p.hrs.map(y=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(y.l||'Hours')}<br><small class="muted">${+(+y.h||0).toFixed(2)} h × ${mny(+y.r||0)}/h</small></span><span>${mny((+y.h||0)*(+y.r||0))}</span></div>`).join('')}<hr>
+<div class="row sp"><b>Gross pay <small class="muted" style="font-weight:400">${+h.toFixed(2)} h</small></b><b>${mny(g)}</b></div></div>
+<div class="card"><h3>Deductions</h3>${p.ded.length?p.ded.map(y=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(y.n||'Deduction')}</span><span>−${mny(+y.a||0)}</span></div>`).join(''):'<span class="muted">None</span>'}<hr>
+<div class="row sp"><span>Total deductions${g>0?` <small class="muted">${(d/g*100).toFixed(1)}% of gross</small>`:''}</span><span>−${mny(d)}</span></div></div>
+<div class="card"><div class="row sp"><span>Gross pay</span><span>${mny(g)}</span></div><div class="row sp"><span>Deductions</span><span>−${mny(d)}</span></div><div class="row sp"><b>Take-home</b><b>${mny(n)}</b></div>
+${Math.abs(x.amt-n)>.004?`<div class="row sp" style="color:#b86e00"><span>Amount deposited</span><span>${mny(x.amt)}</span></div><small style="color:#b86e00">${mny(Math.abs(x.amt-n))} ${x.amt<n?'less':'more'} than the take-home worked out from your hours and deductions.</small>`:''}
+${h>0?`<div class="row sp muted" style="margin-top:6px"><small>Take-home per hour</small><small>${mny(x.amt/h)}</small></div>`:''}</div>`:''}
+${x.note?`<div class="card"><h3>Notes</h3>${esc(x.note).replace(/\n/g,'<br>')}</div>`:''}
+<div class="row"><button onclick="incM('${x.id}')">Edit</button><button class="dg" onclick="indDel()">${conf==='ind'?'Tap again to delete':'Delete'}</button></div>`}
+function indDel(){if(conf!=='ind'){conf='ind';return draw()}D.inc=D.inc.filter(y=>y.id!==incSel);D.del[incSel]=Date.now();conf='';save();view='inc';draw();toast('Deleted')}
 function incMonth(m){return (D.inc||[]).filter(x=>x.date.startsWith(m)).reduce((a,x)=>a+x.amt,0)}
 function incM(id,k){const o=id&&(D.inc||[]).find(x=>x.id===id);
 if(o)IN=JSON.parse(JSON.stringify(o));else{const last=(D.inc||[]).filter(x=>x.ph).sort((a,b)=>a.date.localeCompare(b.date)).pop();IN={k:k||'pay',date:ymd(new Date()),from:'',amt:0,acct:((D.acc.a||[]).find(a=>a.t==='chq'&&!a.off)||{}).id||'',note:''};
@@ -560,8 +574,8 @@ function incT(){const p=IN&&IN.ph,e=$('#intt');if(!p||!e)return;const g=phGross(
 e.innerHTML=`<div class="row sp"><span>Gross pay <small class="muted">${+phHrs(p).toFixed(2)} h</small></span><span>${mny(g)}</span></div><div class="row sp"><span>Deductions</span><span>−${mny(d)}</span></div><div class="row sp"><b>Take-home</b><b>${mny(n)}</b></div>${IN.man&&Math.abs(IN.amt-n)>.004?`<small style="color:#b86e00">The amount deposited is ${mny(Math.abs(IN.amt-n))} ${IN.amt<n?'less':'more'} than this. <button class="lk sm" onclick="IN.man=false;incT()">Use ${mny(n)}</button></small>`:''}`}
 function incSave(){const x=IN;if(!(x.amt>0))return toast('Enter the amount');if(x.ph){x.ph.hrs=x.ph.hrs.filter(h=>+h.h||+h.r||String(h.l).trim());x.ph.ded=x.ph.ded.filter(d=>+d.a||String(d.n).trim()&&d.a!=='')}
 delete x.man;x.from=String(x.from||'').trim();x.note=String(x.note||'').trim();x.amt=r2(x.amt);x.u=Date.now();D.inc=D.inc||[];if(x.id){const k=D.inc.findIndex(y=>y.id===x.id);if(k>=0)D.inc[k]=x;else D.inc.push(x)}else{x.id=uid();D.inc.push(x)}
-IN=null;conf='';save();closeM();draw();toast('Saved')}
-function incDel(){if(conf!=='in'+IN.id){conf='in'+IN.id;return incR()}D.inc=D.inc.filter(y=>y.id!==IN.id);D.del[IN.id]=Date.now();IN=null;conf='';save();closeM();draw();toast('Deleted')}
+IN=null;conf='';save();closeM();incGo(x.id);toast('Saved')}
+function incDel(){if(conf!=='in'+IN.id){conf='in'+IN.id;return incR()}D.inc=D.inc.filter(y=>y.id!==IN.id);D.del[IN.id]=Date.now();IN=null;conf='';save();closeM();if(view==='ind')view='inc';draw();toast('Deleted')}
 
 /* ---------- investments (stocks: holdings, buy lots, sales, gains, live prices, auto-purchases) ---------- */
 /* D.inv={h:[holding], fx:{USD}, fxd, fxu, key, fee, auto, (per device: ra, rd, lim, err, cn, fxa)}.
