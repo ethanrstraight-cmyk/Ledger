@@ -74,6 +74,9 @@ One `<script>` block, in sections marked `/* ---------- name ---------- */`:
 2. **Before going live:** turn on `LOCK`, encrypt IndexedDB images with the same key (backups are already encrypted, photos included), and maybe ask for persistent storage again.
 3. **After that:** the owner wants Ledger to become a full budgeting app holding all their finances: budgets and month-to-month comparison (live 30 Nov 2026, waiting for the owner to test); net worth with accounts and Available to spend (built 30 Nov 2026, waiting for the owner to test; card accounts follow purchases "Paid with" the card and Move money payments, so spotting interest is a next step: compare the typed card balance with the app's); and a stock investment tracker (first version live 29 Nov 2026, waiting for the owner to test; could add dividends, contributions per account, a portfolio value-over-time chart). Then the design changes.
 
+## Design phase (started 2 Dec 2026)
+- The owner reviews the design in a private claude.ai artifact, **Ledger Design Preview** (https://claude.ai/artifact/AKsQLdiNdgPCcLeRhjVjZt), and leaves comments on it. It's built by `tools/make_preview.py` from `index.html`: made-up sample data in `DEMO()` (relative to today), its own storage key, a CSP that blocks all network calls, and a "design preview" line at the top. After design changes, rebuild it and republish to the same artifact (read it first from a new conversation). Read the owner's comments with ArtifactComments and apply them in one batch.
+
 ## Testing workflow
 - The owner tests on their iPhone and MacBook after each GitHub update and reports with screenshots, plus the **Scanned text** (purchase view → Scanned text → Copy text) when a receipt reads wrong.
 - In a sandbox: serve the folder with `python3 -m http.server`, drive it with Playwright (Chromium is preinstalled), and use the `tesseract` CLI on flattened images to approximate the in-browser OCR.
