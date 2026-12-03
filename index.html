@@ -564,7 +564,7 @@ function back(d){const v=rv||d;rv=null;go(v)}
 Card purchases (on or after D.cpFrom) also come off the main account on the Purchases list, as if already spent.
 Each stays in "Card payments to make" until marked paid (t.cp); paying records a Move money (m.cp=1) from the main account to the card. */
 const bankN=a=>String(a.name||'').trim().split(/\s+/)[0]||a.name;
-const cpFrom=()=>D.cpFrom||(D.cpFrom=ymd(new Date()).slice(0,8)+'01');
+const cpFrom=()=>D.cpFrom||(D.cpFrom=ymd(new Date()));
 function cardOf(t){if(!t.pay||t.by)return null;const p=String(t.pay).trim().toLowerCase();return accList().find(a=>a.t==='cc'&&accNames(a).includes(p))||null}
 function cpDue(){const f=cpFrom(),G={};D.tx.forEach(t=>{if(t.cp||t.date<f||isX(t))return;const c=cardOf(t);if(!c||!accAft(t.date,t.u,c))return;(G[c.id]=G[c.id]||{c,l:[]}).l.push(t)});
 return Object.values(G).map(g=>(g.l.sort((x,y)=>x.date.localeCompare(y.date)),g.tot=r2(g.l.reduce((s,t)=>s+calc(t).total,0)),g))}
