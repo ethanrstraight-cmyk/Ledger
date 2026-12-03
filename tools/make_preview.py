@@ -38,7 +38,7 @@ inc.push({id:'ie1',u,date:dd(9),k:'et',from:'Grandma',amt:50,acct:'a1',note:'Bir
 const h={};for(let i=60;i>=1;i--)h[dd(i)]=[Math.round((10900-i*13+Math.sin(i/4)*110)*100)/100,Math.round((2300+Math.sin(i/5)*150)*100)/100];
 const D0={cats,rate:5,tn:'GST',tx:dt,rec:[{id:'r1',merchant:'Spotify',items:[{name:'Spotify',qty:1,amt:11.99,cat:'Bills > Streaming',taxed:true}],mode:'items',manual:0,rate:5,note:'',pay:'Visa',freq:'monthly',day:24,n:1,on:true,u,next:mo(0,24)<=ymd(T)?mo(-1,24):mo(0,24)},{id:'r2',merchant:'Gym',items:[{name:'Gym membership',qty:1,amt:24.99,cat:'Health',taxed:true}],mode:'items',manual:0,rate:5,note:'',pay:'Debit',freq:'weeks',day:1,n:2,on:true,u,next:dd(-4)}],
 alias:{'N:SPK':{name:'Sour Patch Kids',cat:'Groceries'}},del:{},nodup:{},sheet:{},bk:{at:Date.now(),every:7,start:Date.now()},
-bud:{all:1200,c:{Groceries:300,Dining:150,Entertainment:80,Clothing:60},u},
+bud:{all:1200,c:{Groceries:300,Dining:150,Transport:120,Bills:100,Entertainment:80,Clothing:60},u},
 acc:{a:[{id:'a1',name:'TD chequing',t:'chq',bal:1840.25,bd:dd(20),bt:u,pay:'Debit',sp:true,u,hist:[[dd(50),1510],[dd(20),1840.25]]},{id:'a2',name:'TD savings',t:'sav',bal:3200,bd:dd(20),bt:u,pay:'',sp:false,u,hist:[[dd(20),3200]]},{id:'a3',name:'CIBC Visa',t:'cc',bal:310.4,bd:dd(20),bt:u,pay:'Visa',sp:true,u,hist:[[dd(20),310.4]]},{id:'a4',name:'2014 Civic',t:'prop',bal:6500,bd:dd(60),bt:u,pay:'',sp:false,u,hist:[[dd(60),6500]]},{id:'a5',name:'Student loan',t:'loan',bal:4100,bd:dd(30),bt:u,pay:'',sp:false,u,hist:[[dd(30),4100]]}],mv:[{id:'m1',u,date:dd(12),from:'a1',to:'a3',amt:250,note:''}],h,main:'a1',mu:u},
 inc,inv:{h:H,fx:{USD:1.38},fxu:0,fee:1.5,auto:false}};return D0}
 """
