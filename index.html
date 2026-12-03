@@ -513,7 +513,9 @@ function accBal(a){const dbt=debtT(a.t);let b=+a.bal||0;accTx(a).forEach(t=>b+=(
 (D.inc||[]).forEach(x=>{if(x.acct===a.id&&accAft(x.date,x.u,a))b+=dbt?-x.amt:x.amt});(D.acc.mv||[]).forEach(m=>{if(!accAft(m.date,m.u,a))return;if(m.from===a.id)b+=dbt?m.amt:-m.amt;if(m.to===a.id)b+=dbt?-m.amt:m.amt});return r2(b)}
 const accList=()=>(D.acc.a||[]).filter(a=>!a.off);
 function nwParts(){const g={};AGR.forEach(k=>g[k]={v:0,L:[]});
-accList().forEach(a=>{const b=accBal(a),v=debtT(a.t)?-b:b,k=AT[a.t][1];g[k].v+=v;g[k].L.push({a,v,b})});
+/* card payments still to make come off the main account here and off the card's balance, so the total stays the same */
+const U={},ma=mainAcc();let UT=0;if(ma)cpDue().forEach(x=>{U[x.c.id]=x.tot;UT+=x.tot});
+accList().forEach(a=>{let b=accBal(a);if(ma&&a.id===ma.id)b=r2(b-UT);else if(U[a.id])b=r2(b-U[a.id]);const v=debtT(a.t)?-b:b,k=AT[a.t][1];g[k].v+=v;g[k].L.push({a,v,b})});
 const m={};(D.inv&&D.inv.h||[]).forEach(h=>{const p=hPos(h);if(p.sh>1e-9){const k=(h.acct||'Stocks').trim();m[k]=(m[k]||0)+p.val}});for(const k in m){g.Investments.v+=m[k];g.Investments.L.push({s:k+' (Investments tab)',v:m[k]})}
 if(D.nwOwe!==false){const s=oweSum();PPL.forEach(p=>{if(Math.abs(s[p])>.004){g['Owed to you'].v+=s[p];g['Owed to you'].L.push({s:p,v:s[p]})}})}
 return{g,nw:AGR.reduce((a,k)=>a+g[k].v,0)}}
