@@ -477,7 +477,7 @@ function budCard(){const B=budFor(mon);if(!B)return mon<curMon()?`<div class="ca
 const s=spendOf(mon),cur=mon===ymd(new Date()).slice(0,7),dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate(),pace=cur?new Date().getDate()/dim:0;
 const cs=budMains().filter(c=>B.c[c]>0);
 return `<div class="card"><div class="row sp"><h3>Budgets</h3><button class="lk sm" onclick="budMon=${mon<curMon()?`'${mon}'`:'null'};go('bud')">Edit</button></div>${B.all>0?budRow('All spending',s.own,B.all,pace):''}${cs.map(c=>budRow(c,s.c[c]||0,B.c[c],pace,s.s[c])).join('')}
-${cur?(()=>{const d=new Date().getDate(),l=dim-d,n=(v,w)=>v+' '+w+(v==1?'':'s');return `<small class="muted">${n(d,'day')} passed · ${n(l,'day')} left</small>`})():''}</div>`}
+${cur?(()=>{const d=new Date().getDate(),l=dim-d,n=(v,w)=>v+' '+w+(v==1?'':'s');return `<small class="muted">${n(l,'day')} left · ${n(d,'day')} passed</small>`})():''}</div>`}
 let cmpList=false;
 function cmpScroll(){const e=document.getElementById('cmps'),b=e&&e.querySelector('[data-sel]');if(b)e.scrollLeft=b.offsetLeft-e.clientWidth/2+b.offsetWidth/2}
 function cmpCard(){const N=6,ms=[...Array(N)].map((_,k)=>mAdd(mon,k-N+1)),S=ms.map(spendOf),mx=Math.max(1,...S.map(x=>x.tot)),c=S[N-1],p=S[N-2],prev=S.slice(N-4,N-1).filter(x=>x.tot>0),avg=prev.length?prev.reduce((a,x)=>a+x.tot,0)/prev.length:0;
