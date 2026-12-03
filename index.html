@@ -539,7 +539,6 @@ function availH(){const N=nwParts(),A=avail(),P=A.P,aft=D.avm!=='all',main=aft?A
 const seg=(v,l)=>`<button class="sm" style="flex:1;border:0;border-radius:8px;background:${(D.avm==='all')===(v==='all')?'#fff':'transparent'};color:${(D.avm==='all')===(v==='all')?'var(--ac)':'#fff'};font-weight:600" onclick="D.avm='${v}';save();draw()">${l}</button>`;
 const end=MDs(P.end);
 return `<div class="card" style="background:var(--ac);color:#fff;border-color:var(--ac)"><div style="opacity:.9">Available to spend${aft?' after planned spending':''}</div><div class="big" style="font-size:38px">${mny(main)}</div>
-<small style="opacity:.9">${mny(A.cash)} in your spending accounts${A.owed>.004?', minus '+mny(A.owed)+' owed on credit cards':''}${aft?', minus '+mny(P.tot)+' set aside until '+end:'. '+mny(P.tot)+' is planned until '+end+'.'}</small>
 <div style="display:flex;gap:4px;background:rgba(255,255,255,.18);border-radius:10px;padding:3px;margin-top:10px">${seg('after','Budget & bills')}${seg('all','Everything')}</div>
 ${!spN?`<small style="display:block;margin-top:8px;opacity:.9">Add your chequing account${has?' or tick “Count toward Available to spend” on one':''} to see this.</small>`:''}</div>
 <div class="card"><details class="cat"${nwOpen.plan?' open':''} ontoggle="nwOpen.plan=this.open"><summary class="row sp"><span><b>Set aside until ${end}</b> <small class="muted">▾</small></span><b>${mny(P.tot)}</b></summary>
