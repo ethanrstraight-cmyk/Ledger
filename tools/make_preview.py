@@ -48,7 +48,7 @@ rep("D=D||{cats:[...CATS],rate:5,tn:'GST',tx:[],rec:[]};prep();key=true;runRec()
 rep("catch(e){toast('Could not save to this browser')}return}","catch(e){}return}")
 rep("function toast(t){",DEMO+"\nfunction toast(t){")
 # banner noting sample data
-rep('<body><div id="sc"><div id="app"></div></div>','<body><div id="sc"><div style="max-width:640px;margin:0 auto;padding:8px 14px 0"><small style="color:#6b6b66">Design preview of Ledger · all names and amounts are made up · changes here stay in this preview</small></div><div id="app"></div></div>')
+rep('<body><div id="sc"><div id="app"></div></div>','<body><div id="sc"><div id="app"></div><div style="max-width:640px;margin:-120px auto 0;padding:0 14px 90px"><small style="color:#6b6b66">Design preview of Ledger · all names and amounts are made up · changes here stay in this preview</small></div></div>')
 # no network calls from the preview
 s=re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">','<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; img-src \'self\' data: blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'">',s)
 s=s.replace("<title>Ledger</title>","<title>Ledger Design Preview</title>")
