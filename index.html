@@ -343,9 +343,9 @@ const monStat=m=>{const g=D.tx.filter(y=>y.date.startsWith(m)&&!isX(y));return g
 function listBody(){const t=D.tx.filter(listOk).filter(x=>!q||(x.merchant+' '+x.note+' '+x.items.map(i=>i.name).join(' ')).toLowerCase().includes(q.toLowerCase()));
 if(!t.length)return `<div class="card muted">${q?'No matches.':'Nothing here yet. Tap Add to create a purchase.'}</div>`;
 const days={};t.forEach(x=>(days[x.date]=days[x.date]||[]).push(x));
-let out='',cur='';Object.keys(days).sort().reverse().forEach(d=>{const m=d.slice(0,7);let fm='';if(m!==cur){cur=m;fm=` data-m="${m}"`}
+const TB=txBalMap();let out='',cur='';Object.keys(days).sort().reverse().forEach(d=>{const m=d.slice(0,7);let fm='';if(m!==cur){cur=m;fm=` data-m="${m}"`}
 const g=dayOrd(days[d]);
-out+=`<div class="dh"${fm}>${DOW(d)}</div><div class="card" style="padding:0 12px">`+g.map((x,k)=>`<div class="tap${g.length>1?' dr':''}" data-id="${x.id}" style="padding:9px 0;${k?'border-top:1px solid var(--bd)':''}" onclick="rowClk('${x.id}')"><div class="row sp"><b>${esc(x.merchant)}</b><b>${money(calc(x).total)}</b></div><div class="muted"><small>${[x.time,esc(catTxt(x)),x.items.some(i=>PPL.includes(i.who))?esc([...new Set(x.items.filter(i=>PPL.includes(i.who)).map(i=>i.who))].join(', ')):'',x.fuel&&x.fuel.l?(+x.fuel.l)+' L':'',x.rec?'reoccurring':''].filter(Boolean).join(' · ')}</small></div></div>`).join('')+`</div>`});return out}
+out+=`<div class="dh"${fm}>${DOW(d)}</div><div class="card" style="padding:0 12px">`+g.map((x,k)=>`<div class="tap${g.length>1?' dr':''}" data-id="${x.id}" style="padding:9px 0;${k?'border-top:1px solid var(--bd)':''}" onclick="rowClk('${x.id}')"><div class="row sp"><b>${esc(x.merchant)}</b><b>${money(calc(x).total)}</b></div><div class="muted row sp" style="align-items:baseline;gap:10px"><small style="flex:1;min-width:0">${[x.time,esc(catTxt(x)),x.items.some(i=>PPL.includes(i.who))?esc([...new Set(x.items.filter(i=>PPL.includes(i.who)).map(i=>i.who))].join(', ')):'',x.fuel&&x.fuel.l?(+x.fuel.l)+' L':'',x.rec?'reoccurring':''].filter(Boolean).join(' · ')}</small>${TB[x.id]?`<small style="flex:none;text-align:right;white-space:nowrap">${esc(TB[x.id].n)} ${money(TB[x.id].b)}${TB[x.id].dbt?' owed':''}</small>`:''}</div></div>`).join('')+`</div>`});return out}
 function listH(){return `<div class="sth"><div class="row sp" style="align-items:baseline"><h1>Purchases</h1><small class="muted" id="mtot" style="text-align:right">${monStat(mon)}</small></div><div class="row" id="lbar">${monIn()}<input placeholder="Search" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=listBody()"></div></div>${bkCard()}${autoCard()}${dupCard()}<div id="ll" style="margin-top:6px">${listBody()}</div>`}
 const curMon=()=>ymd(new Date()).slice(0,7);
 const monIn=()=>`<button class="mbtn" onclick="openMP()">${MN(mon)}</button>`;
@@ -558,11 +558,15 @@ let accSel=null,rv=null;
 function accGo(id){accSel=id;conf='';view='acc';draw();top0()}
 function back(d){const v=rv||d;rv=null;go(v)}
 /* everything that touched an account, newest first, with the balance after each change (from the last balance typed onwards) */
-function accRows(a){const dbt=debtT(a.t),n=accNames(a),R=[];
+/* balance of the paying account right after each purchase: {txId:{n,b,dbt}} */
+function txBalMap(){const M={},o=dayRank();accList().forEach(a=>{const dbt=debtT(a.t);accRows(a,o).forEach(r=>{if(r.k==='tx'&&r.b!=null)M[r.id]={n:a.name,b:r.b,dbt}})});return M}
+/* position of each purchase within its day as the list shows it, oldest = 0, so balances follow the list's order */
+function dayRank(){const g={},o={};D.tx.forEach(t=>(g[t.date]=g[t.date]||[]).push(t));Object.values(g).forEach(l=>dayOrd(l).reverse().forEach((t,i)=>o[t.id]=i));return o}
+function accRows(a,o){o=o||dayRank();const dbt=debtT(a.t),n=accNames(a),R=[];
 D.tx.forEach(t=>{if(t.pay&&!t.by&&n.includes(String(t.pay).trim().toLowerCase())){const v=calc(t).total;R.push({d:t.date,u:t.u||0,k:'tx',id:t.id,n:t.merchant,s:isX(t)?shortCat(t.items[0].cat):[...new Set(t.items.map(i=>shortCat(i.cat)).filter(Boolean))].join(', '),c:dbt?v:-v})}});
 (D.inc||[]).forEach(x=>{if(x.acct===a.id)R.push({d:x.date,u:x.u||0,k:'inc',id:x.id,n:x.from||IK[x.k],s:IK[x.k]||'Income',c:dbt?-x.amt:x.amt})});
 (D.acc.mv||[]).forEach(m=>{const o=D.acc.a.find(y=>y.id===(m.from===a.id?m.to:m.from));if(m.from===a.id)R.push({d:m.date,u:m.u||0,k:'mv',id:m.id,n:'To '+(o?o.name:'?'),s:m.note||'Money moved',c:dbt?m.amt:-m.amt});if(m.to===a.id)R.push({d:m.date,u:m.u||0,k:'mv',id:m.id,n:'From '+(o?o.name:'?'),s:m.note||(dbt?'Payment':'Money moved'),c:dbt?-m.amt:m.amt})});
-R.sort((x,y)=>x.d.localeCompare(y.d)||x.u-y.u);let b=+a.bal||0;R.forEach(r=>{if(accAft(r.d,r.u,a)){b+=r.c;r.b=b}});
+R.sort((x,y)=>x.d.localeCompare(y.d)||(x.k==='tx'&&y.k==='tx'?o[x.id]-o[y.id]:x.u-y.u));let b=+a.bal||0;R.forEach(r=>{if(accAft(r.d,r.u,a)){b+=r.c;r.b=b}});
 (a.hist||[]).forEach(h=>R.push({d:h[0],u:h[0]===a.bd?(a.bt||0):0,k:'set',n:'Balance typed in',b:h[1]}));
 return R.sort((x,y)=>y.d.localeCompare(x.d)||y.u-x.u)}
 function accH(){const a=(D.acc.a||[]).find(x=>x.id===accSel);if(!a){view='nw';return nwH()}const dbt=debtT(a.t),b=accBal(a),R=accRows(a);let out='',cur='';
