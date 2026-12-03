@@ -61,6 +61,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 const end=()=>{if(!S)return;clr();const s=S;S=null;if(!s.on)return;DG=Date.now();const ids=s.rows.map(r=>r.dataset.id),[m]=ids.splice(s.i0,1);ids.splice(s.ni,0,m);if(s.ni!==s.i0)ordSet(ids);else $('#ll').innerHTML=listBody()};
 document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
 
+
+/* ---------- the month box on Purchases follows the month you scroll to ---------- */
+document.getElementById('sc').addEventListener('scroll',()=>{if(view!=='list'||Date.now()-JM<400)return;const h=document.querySelector('.sth'),hs=document.querySelectorAll('.mh');if(!h||!hs.length)return;
+const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});
+if(m!==mon){mon=m;const b=document.querySelector('#lbar .mbtn');if(b)b.textContent=MN(m)}},{passive:true});
+
 /* ---------- swipe right from the left edge to go back ---------- */
 (function(){let x0=null,y0=0;const BK={det:()=>rv||'list',ind:()=>rv||'inc',acc:()=>'nw',inc:()=>'nw',owe:()=>'rep',bud:()=>'rep',stk:()=>'inv',form:()=>'list'};
 addEventListener('touchstart',e=>{const t=e.touches[0];x0=e.touches.length===1&&t.clientX<44?t.clientX:null;y0=t.clientY},{passive:true});
@@ -356,7 +362,8 @@ function wTo(id,i){$('#'+id).scrollTo({top:i*44,behavior:'smooth'})}
 function mpOk(){const s=wSel();$('#mp').remove();pickMon(s.y+'-'+pad(s.m),1)}
 function mpReset(){$('#mp').remove();pickMon('',1)}
 function pickMon(v,force){const c=curMon();v=v&&v<=c?v:c;if(v===mon&&!force)return;mon=v;draw()}
-function jumpMon(){const hs=[...document.querySelectorAll('[data-m]')];const t=hs.find(h=>h.dataset.m<=mon)||hs[hs.length-1];if(t)t.scrollIntoView({block:'start'});else top0()}
+let JM=0;
+function jumpMon(){JM=Date.now();const hs=[...document.querySelectorAll('[data-m]')];const t=hs.find(h=>h.dataset.m<=mon)||hs[hs.length-1];if(t)t.scrollIntoView({block:'start'});else top0()}
 function detH(){const x=D.tx.find(t=>t.id===sel);if(!x){view='list';return listH()}const c=calc(x);
 return `<button class="lk" onclick="back('list')">‹ Back</button><div class="card"><div class="muted">${x.date}${x.time?' · '+x.time:''}${x.rec?' · Recurring':''}${x.pay?' · '+esc(x.pay):''}${x.by?' · paid by '+esc(x.by):''}</div><h1 style="margin:2px 0">${esc(x.merchant)}</h1><div class="big">${money(c.total)}</div></div>
 ${x.img?thumbH(x.img,0):x.arc?arcH(x):''}<div class="card"><h3>Items</h3>${x.items.map((i,k)=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(i.name||'Item')}${i.qty!=1?' ×'+i.qty:''}${c.tx[k]>0?` <small class="muted">· ${x.oth?'Tax':esc(D.tn||'GST')} ${x.rate==null?D.rate:x.rate}%</small>`:''}<br><small class="muted">${esc(i.cat)}${PPL.includes(i.who)?' · for '+esc(i.who):''}${i.fee>0?' · incl. '+money(i.fee)+' fees':''}${i.saved>0?' · saved '+money(i.saved):''}</small></span><span>${money(i.amt)}</span></div>`).join('')}<hr>
