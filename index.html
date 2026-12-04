@@ -65,20 +65,23 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
 
 /* ---------- the month box on Purchases follows the month you scroll to ---------- */
 /* ---------- side scroll bar on Purchases: shows while scrolling, drag it to move quickly through the months ---------- */
-let FSm=0,FSt=0,FSd=false,FSg=0,FSc=null,FSr=0;
+let FSs=0,FSk='',FSm=0,FSt=0,FSd=false,FSg=0,FSc=null,FSr=0;
 /* the bar eases toward where it should be each frame and sits on whole screen pixels, so uneven scroll updates don't make it shake */
 function fsPut(v){const f=document.getElementById('fs');if(!f)return;const d=window.devicePixelRatio||1,r=Math.round(v*d)/d;f.querySelector('i').style.transform=`translate3d(0,${r}px,0)`;f.querySelector('b').style.transform=`translate3d(0,calc(${r}px - 100% - 8px),0)`}
 function fsAnim(){if(FSr)return;const step=()=>{const df=FSg-FSc;FSc=Math.abs(df)<0.3?FSg:FSc+df*0.35;fsPut(FSc);FSr=FSc===FSg?0:requestAnimationFrame(step)};FSr=requestAnimationFrame(step)}
 function fsEl(){let f=document.getElementById('fs');if(!f){f=document.createElement('div');f.id='fs';f.innerHTML='<i></i><b></b>';document.body.appendChild(f);
-let y0=0,s0=0;const mv=e=>{const T=fsTrack();if(!T)return;const mx=scEl.scrollHeight-scEl.clientHeight;scEl.scrollTop=Math.max(0,Math.min(mx,s0+(e.clientY-y0)/Math.max(1,T.h-48)*mx))};
-f.addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;FSd=true;SHtouch=true;const st=scEl.scrollTop;scEl.style.overflowY='hidden';scEl.scrollTop=st;y0=e.clientY;s0=st;FSm=Date.now();f.classList.add('on');f.setPointerCapture(e.pointerId);e.preventDefault()});
-f.addEventListener('pointermove',e=>{if(FSd){FSm=Date.now();mv(e)}});
-const up=()=>{if(!FSd)return;FSd=false;scEl.style.overflowY='';f.classList.remove('on');shEnd();fsHide()};f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up);f.addEventListener('lostpointercapture',up);['pointerup','pointercancel','touchend','touchcancel'].forEach(k=>document.addEventListener(k,up,true));document.addEventListener('visibilitychange',up);document.addEventListener('touchstart',e=>{if(FSd&&!f.contains(e.target))up()},{capture:true,passive:true});setInterval(()=>{if(FSd&&Date.now()-FSm>3000)up()},1000);f._up=up}return f}
+let y0=0,s0=0,t0=0,FSw=0;const mv=e=>{const T=fsTrack();if(!T)return;const mx=scEl.scrollHeight-scEl.clientHeight;scEl.scrollTop=Math.max(0,Math.min(mx,s0+(e.clientY-y0)/Math.max(1,T.h-48)*mx))};
+const grab=y=>{FSk='b';SHtouch=true;const st=scEl.scrollTop;scEl.style.overflowY='hidden';scEl.scrollTop=st;y0=y;s0=st;f.classList.add('on')};
+f.addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;FSd=true;FSm=t0=Date.now();y0=e.clientY;s0=scEl.scrollTop;f.setPointerCapture(e.pointerId);e.preventDefault();clearTimeout(FSw);
+if(Date.now()-FSs>150)grab(e.clientY);else{FSk='w';const y=e.clientY;FSw=setTimeout(()=>{if(FSd&&FSk==='w')grab(y)},220)}});
+f.addEventListener('pointermove',e=>{if(!FSd)return;FSm=Date.now();if(FSk==='w'){if(Math.abs(e.clientY-y0)>6){clearTimeout(FSw);FSk='p';SHtouch=true;y0=e.clientY;s0=scEl.scrollTop}return}
+if(FSk==='p'){scEl.scrollTop=s0-(e.clientY-y0);return}if(FSk==='b')mv(e)});
+const up=()=>{if(!FSd)return;FSd=false;FSk='';clearTimeout(FSw);scEl.style.overflowY='';f.classList.remove('on');shEnd();fsHide()};f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up);f.addEventListener('lostpointercapture',up);['pointerup','pointercancel','touchend','touchcancel'].forEach(k=>document.addEventListener(k,up,true));document.addEventListener('visibilitychange',up);document.addEventListener('touchstart',e=>{if(FSd&&!f.contains(e.target))up()},{capture:true,passive:true});setInterval(()=>{if(FSd&&Date.now()-FSm>3000)up()},1000);f._up=up}return f}
 function fsTrack(){const h=document.querySelector('.sth'),n=document.getElementById('nav');if(!h||!n)return null;const t=h.offsetHeight+4,b=n.getBoundingClientRect().top-12;return{t,h:Math.max(60,b-t)}}
 function fsHide(){clearTimeout(FSt);FSt=setTimeout(()=>{const f=document.getElementById('fs');if(f&&!FSd)f.classList.remove('show')},1200)}
 function fsSync(){const f=fsEl();if(view!=='list'){f.classList.remove('show');return}const max=scEl.scrollHeight-scEl.clientHeight;if(max<scEl.clientHeight*2){f.classList.remove('show');return}
 const T=fsTrack();if(!T)return;const th=48,y=T.t+(scEl.scrollTop/max)*(T.h-th);if(f._t!==T.t||f._h!==T.h){f.style.top=T.t+'px';f.style.height=T.h+'px';f._t=T.t;f._h=T.h}FSg=y-T.t;if(FSd||FSc==null)FSc=FSg;fsAnim();const bb=f.querySelector('b');requestAnimationFrame(()=>bb.textContent=MN(mon));f.classList.add('show');fsHide()}
-document.getElementById('sc').addEventListener('scroll',()=>{if(view==='list')fsSync()},{passive:true});
+document.getElementById('sc').addEventListener('scroll',()=>{if(FSk!=='b')FSs=Date.now();if(view==='list')fsSync()},{passive:true});
 
 /* the Purchases header slides up 16px while the list moves. Once the finger is off the screen and the list has stopped,
    it drops back and the list glides so the nearest date heading (or the grey line between same-day purchases) sits just under it. */
