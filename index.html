@@ -77,7 +77,7 @@ document.querySelectorAll('#ll .dh, #ll .card > .tap + .tap').forEach(e=>{const 
 SHsnap=Date.now()+500;h.style.transform='';
 if(best!==null&&Math.abs(best)>1&&Math.abs(best)<window.innerHeight/2)scEl.scrollBy({top:best,behavior:'smooth'})}
 document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')return;const h=document.querySelector('.sth');if(h&&Date.now()>SHsnap){h.style.transform=e.target.scrollTop>0?'translateY(-16px)':'';clearTimeout(SHt);if(!SHtouch)SHt=setTimeout(shSettle,200)}if(Date.now()-JM<400)return;const hs=document.querySelectorAll('[data-m]');if(!h||!hs.length)return;
-const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});
+const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});if(e.target.scrollTop<=4)m=curMon();
 if(m!==mon){mon=m;const b=document.querySelector('#lbar .mbtn');if(b)b.textContent=MN(m);const t=document.getElementById('mtot');if(t)t.textContent=monStat(m)}},{passive:true});
 
 /* ---------- swipe right from the left edge to go back ---------- */
