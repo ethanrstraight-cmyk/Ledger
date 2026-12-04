@@ -65,7 +65,10 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
 
 /* ---------- the month box on Purchases follows the month you scroll to ---------- */
 /* ---------- side scroll bar on Purchases: shows while scrolling, drag it to move quickly through the months ---------- */
-let FSt=0,FSd=false;
+let FSt=0,FSd=false,FSg=0,FSc=null,FSr=0;
+/* the bar eases toward where it should be each frame and sits on whole screen pixels, so uneven scroll updates don't make it shake */
+function fsPut(v){const f=document.getElementById('fs');if(!f)return;const d=window.devicePixelRatio||1,r=Math.round(v*d)/d;f.querySelector('i').style.transform=`translate3d(0,${r}px,0)`;f.querySelector('b').style.transform=`translate3d(0,calc(${r}px - 100% - 8px),0)`}
+function fsAnim(){if(FSr)return;const step=()=>{const df=FSg-FSc;FSc=Math.abs(df)<0.3?FSg:FSc+df*0.35;fsPut(FSc);FSr=FSc===FSg?0:requestAnimationFrame(step)};FSr=requestAnimationFrame(step)}
 function fsEl(){let f=document.getElementById('fs');if(!f){f=document.createElement('div');f.id='fs';f.innerHTML='<i></i><b></b>';document.body.appendChild(f);
 const mv=e=>{const T=fsTrack();if(!T)return;const th=48,fr=Math.max(0,Math.min(1,(e.clientY-T.t-th/2)/(T.h-th)));scEl.scrollTop=fr*(scEl.scrollHeight-scEl.clientHeight)};
 f.addEventListener('pointerdown',e=>{FSd=true;SHtouch=true;f.classList.add('on');f.setPointerCapture(e.pointerId);mv(e);e.preventDefault()});
@@ -74,7 +77,7 @@ const up=()=>{if(!FSd)return;FSd=false;f.classList.remove('on');shEnd();fsHide()
 function fsTrack(){const h=document.querySelector('.sth'),n=document.getElementById('nav');if(!h||!n)return null;const t=h.offsetHeight+4,b=n.getBoundingClientRect().top-12;return{t,h:Math.max(60,b-t)}}
 function fsHide(){clearTimeout(FSt);FSt=setTimeout(()=>{const f=document.getElementById('fs');if(f&&!FSd)f.classList.remove('show')},1200)}
 function fsSync(){const f=fsEl();if(view!=='list'){f.classList.remove('show');return}const max=scEl.scrollHeight-scEl.clientHeight;if(max<scEl.clientHeight*2){f.classList.remove('show');return}
-const T=fsTrack();if(!T)return;const th=48,y=T.t+(scEl.scrollTop/max)*(T.h-th);if(f._t!==T.t||f._h!==T.h){f.style.top=T.t+'px';f.style.height=T.h+'px';f._t=T.t;f._h=T.h}const yy=(y-T.t).toFixed(1);f.querySelector('i').style.transform=`translate3d(0,${yy}px,0)`;const bb=f.querySelector('b');bb.style.transform=`translate3d(0,calc(${yy}px - 100% - 8px),0)`;requestAnimationFrame(()=>bb.textContent=MN(mon));f.classList.add('show');fsHide()}
+const T=fsTrack();if(!T)return;const th=48,y=T.t+(scEl.scrollTop/max)*(T.h-th);if(f._t!==T.t||f._h!==T.h){f.style.top=T.t+'px';f.style.height=T.h+'px';f._t=T.t;f._h=T.h}FSg=y-T.t;if(FSd||FSc==null)FSc=FSg;fsAnim();const bb=f.querySelector('b');requestAnimationFrame(()=>bb.textContent=MN(mon));f.classList.add('show');fsHide()}
 document.getElementById('sc').addEventListener('scroll',()=>{if(view==='list')fsSync()},{passive:true});
 
 /* the Purchases header slides up 16px while the list moves. Once the finger is off the screen and the list has stopped,
