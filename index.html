@@ -65,15 +65,15 @@ document.addEventListener('pointerup',end);document.addEventListener('pointercan
 
 /* ---------- the month box on Purchases follows the month you scroll to ---------- */
 /* ---------- side scroll bar on Purchases: shows while scrolling, drag it to move quickly through the months ---------- */
-let FSt=0,FSd=false,FSg=0,FSc=null,FSr=0;
+let FSm=0,FSt=0,FSd=false,FSg=0,FSc=null,FSr=0;
 /* the bar eases toward where it should be each frame and sits on whole screen pixels, so uneven scroll updates don't make it shake */
 function fsPut(v){const f=document.getElementById('fs');if(!f)return;const d=window.devicePixelRatio||1,r=Math.round(v*d)/d;f.querySelector('i').style.transform=`translate3d(0,${r}px,0)`;f.querySelector('b').style.transform=`translate3d(0,calc(${r}px - 100% - 8px),0)`}
 function fsAnim(){if(FSr)return;const step=()=>{const df=FSg-FSc;FSc=Math.abs(df)<0.3?FSg:FSc+df*0.35;fsPut(FSc);FSr=FSc===FSg?0:requestAnimationFrame(step)};FSr=requestAnimationFrame(step)}
 function fsEl(){let f=document.getElementById('fs');if(!f){f=document.createElement('div');f.id='fs';f.innerHTML='<i></i><b></b>';document.body.appendChild(f);
 let y0=0,s0=0;const mv=e=>{const T=fsTrack();if(!T)return;const mx=scEl.scrollHeight-scEl.clientHeight;scEl.scrollTop=Math.max(0,Math.min(mx,s0+(e.clientY-y0)/Math.max(1,T.h-48)*mx))};
-f.addEventListener('pointerdown',e=>{FSd=true;SHtouch=true;const st=scEl.scrollTop;scEl.style.overflowY='hidden';scEl.scrollTop=st;y0=e.clientY;s0=st;f.classList.add('on');f.setPointerCapture(e.pointerId);e.preventDefault()});
-f.addEventListener('pointermove',e=>{if(FSd)mv(e)});
-const up=()=>{if(!FSd)return;FSd=false;scEl.style.overflowY='';f.classList.remove('on');shEnd();fsHide()};f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up)}return f}
+f.addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;FSd=true;SHtouch=true;const st=scEl.scrollTop;scEl.style.overflowY='hidden';scEl.scrollTop=st;y0=e.clientY;s0=st;FSm=Date.now();f.classList.add('on');f.setPointerCapture(e.pointerId);e.preventDefault()});
+f.addEventListener('pointermove',e=>{if(FSd){FSm=Date.now();mv(e)}});
+const up=()=>{if(!FSd)return;FSd=false;scEl.style.overflowY='';f.classList.remove('on');shEnd();fsHide()};f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up);f.addEventListener('lostpointercapture',up);['pointerup','pointercancel','touchend','touchcancel'].forEach(k=>document.addEventListener(k,up,true));document.addEventListener('visibilitychange',up);document.addEventListener('touchstart',e=>{if(FSd&&!f.contains(e.target))up()},{capture:true,passive:true});setInterval(()=>{if(FSd&&Date.now()-FSm>3000)up()},1000);f._up=up}return f}
 function fsTrack(){const h=document.querySelector('.sth'),n=document.getElementById('nav');if(!h||!n)return null;const t=h.offsetHeight+4,b=n.getBoundingClientRect().top-12;return{t,h:Math.max(60,b-t)}}
 function fsHide(){clearTimeout(FSt);FSt=setTimeout(()=>{const f=document.getElementById('fs');if(f&&!FSd)f.classList.remove('show')},1200)}
 function fsSync(){const f=fsEl();if(view!=='list'){f.classList.remove('show');return}const max=scEl.scrollHeight-scEl.clientHeight;if(max<scEl.clientHeight*2){f.classList.remove('show');return}
