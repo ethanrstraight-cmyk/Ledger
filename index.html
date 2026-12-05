@@ -100,10 +100,11 @@ document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')ret
 const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});if(e.target.scrollTop<=4)m=curMon();
 if(m!==mon){mon=m;const b=document.querySelector('#lbar .mbtn');if(b)b.textContent=MN(m);const t=document.getElementById('mtot');if(t)t.textContent=monStat(m)}},{passive:true});
 
-/* ---------- swipe right from the left edge to go back ---------- */
+/* ---------- swipe right (from the edge or anywhere) to go back ---------- */
 (function(){let x0=null,y0=0;const BK={det:()=>rv||'list',ind:()=>rv||'inc',acc:()=>'nw',inc:()=>'nw',owe:()=>'rep',bud:()=>'rep',stk:()=>'inv',form:()=>'list'};
-addEventListener('touchstart',e=>{const t=e.touches[0];x0=e.touches.length===1&&t.clientX<44?t.clientX:null;y0=t.clientY},{passive:true});
-addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);x0=null;if(dx<70||dy>dx/1.5)return;
+let t0=0,ed=false;const blk=el=>{if(!el||!el.closest)return false;if(el.closest('input,textarea,select,[contenteditable],#fs,#big,canvas'))return true;for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true}return false};
+addEventListener('touchstart',e=>{const t=e.touches[0];ed=t.clientX<44;x0=e.touches.length===1&&(ed||!blk(e.target))?t.clientX:null;y0=t.clientY;t0=Date.now()},{passive:true});
+addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);x0=null;if(ed?(dx<70||dy>dx/1.5):(dx<80||dy>dx/2||Date.now()-t0>700))return;
 const mp=document.getElementById('mp');if(mp){mp.remove();return}if(!key||!BK[view])return;const v=BK[view]();rv=null;go(v)},{passive:true});
 addEventListener('touchcancel',()=>{x0=null},{passive:true})})();
 function toast(t){const e=$('#toast');e.textContent=t;e.className='show';setTimeout(()=>e.className='',2000)}
