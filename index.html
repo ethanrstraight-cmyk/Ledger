@@ -372,7 +372,7 @@ const rowClk=id=>{if(Date.now()-DG>500)show(id)};
 const listOk=x=>!(mm()&&x.items.length&&x.items.every(i=>adultC(i.cat)));
 function catTxt(x){const k=[...new Set(Object.keys(bycat(x)).filter(k=>!(mm()&&adultC(k))).map(shortCat))];return k.length>2?'Multi category':k.join(', ')}
 const ORD=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10>3?0:n%10]);
-const DOW=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString('en-US',{weekday:'short'})+', '+x.toLocaleDateString('en-US',{month:'short'})+' '+ORD(x.getDate())};
+const DOW=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString('en-US',{weekday:'short'})+', '+x.toLocaleDateString('en-US',{month:'short'})+' '+ORD(x.getDate())+(x.getFullYear()!==new Date().getFullYear()?', '+x.getFullYear():'')};
 const monStat=m=>{const g=D.tx.filter(y=>y.date.startsWith(m)&&!isX(y));return g.length+' purchase'+(g.length==1?'':'s')+' · '+money(g.reduce((a,y)=>a+calc(y).total,0))+' spent'};
 function listBody(){const t=D.tx.filter(listOk).filter(x=>!q||(x.merchant+' '+x.note+' '+x.items.map(i=>i.name).join(' ')).toLowerCase().includes(q.toLowerCase()));
 if(!t.length)return `<div class="card muted">${q?'No matches.':'Nothing here yet. Tap Add to create a purchase.'}</div>`;
