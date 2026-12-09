@@ -1147,16 +1147,16 @@ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))return m[1]+'-'+pad(+m[2])+'-'+pad
 const snum=c=>{if(!c||c.v==='')return NaN;if(c.n)return +c.v;const s=String(c.v).replace(/[$,\s]/g,'');return/^-?\d*\.?\d+$/.test(s)?+s:NaN};
 function noteItems(t){const items=[],rest=[];let who='',fuel=null;String(t||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;let m;
 if(m=l.match(/^(me|mom|dad|family):$/i)){who=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();if(who==='Me')who='';return}
-if(m=l.match(/^(\d+(?:\.\d+)?)\s*L(?:\s*@\s*\$?(\d+(?:\.\d+)?)\s*\/\s*L)?\s*(.*)$/i)){fuel={l:+m[1],ppl:m[2]?+m[2]:0,grade:m[3]||''};return}
+if((m=l.match(/^(\d+(?:\.\d+)?)\s*L(?:\s*@\s*\$?(\d+(?:\.\d+)?)\s*\/\s*L)?\s*(.*)$/i))&&(m[2]||!m[3])){fuel={l:+m[1],ppl:m[2]?+m[2]:0,grade:m[3]||''};return}
 const W=it=>{if(who)it.who=who;items.push(it)};
-if(m=l.match(/^(.*?)(?:\s+x(\d+))?\s+(-?)\$(\d+(?:\.\d{1,2})?)((?:\s*\((?:(?:fees|saved) \$\d+(?:\.\d{1,2})?|no tax)\))*)(?:\s+#\s*(.+))?$/)){const ex=m[5]||'',fe=ex.match(/fees \$([\d.]+)/),sv=ex.match(/saved \$([\d.]+)/),it={name:m[1].trim(),qty:m[2]?+m[2]:1,amt:+(m[3]+m[4])};if(fe)it.fee=+fe[1];if(sv)it.saved=+sv[1];if(/no tax/.test(ex))it.notax=1;if(m[6])it.tag=m[6].trim();if(it.name)return W(it)}
-if(/^(paid|tax|to check|saved|column g|total)\b/i.test(l))return rest.push(l);m=l.match(/^(.*?)[\s:-]*\$\s*(-?\d+(?:\.\d{1,2})?)\s*$/)||l.match(/^(.*?)\s+(-?\d+\.\d{2})$/);if(m&&m[1].trim())return W({name:m[1].trim(),qty:1,amt:+m[2]});rest.push(l)});return{items,rest,fuel}}
+if(/^(paid|tax|to check|fix in app|note|saved|column g|total)\b/i.test(l))return rest.push(l);if(m=l.match(/^(.*?)(?:\s+x(\d+))?\s+(-?)\$(\d+(?:\.\d{1,2})?)((?:\s*\((?:(?:fees|saved) \$\d+(?:\.\d{1,2})?|no tax)\))*)(?:\s+#\s*(.+))?$/)){const ex=m[5]||'',fe=ex.match(/fees \$([\d.]+)/),sv=ex.match(/saved \$([\d.]+)/),it={name:m[1].trim(),qty:m[2]?+m[2]:1,amt:+(m[3]+m[4])};if(fe)it.fee=+fe[1];if(sv)it.saved=+sv[1];if(/no tax/.test(ex))it.notax=1;if(m[6])it.tag=m[6].trim();if(it.name)return W(it)}
+m=l.match(/^(.*?)[\s:-]*\$\s*(-?\d+(?:\.\d{1,2})?)\s*$/)||l.match(/^(.*?)\s+(-?\d+\.\d{2})$/);if(m&&m[1].trim())return W({name:m[1].trim(),qty:1,amt:+m[2]});rest.push(l)});return{items,rest,fuel}}
 function sheetPlan(sheets){const CM={},newCats=[],seen={},plan={add:[],skip:0,dup:0,per:[],newCats};D.cats.forEach(c=>CM[c.toLowerCase()]=c);
 const have={};D.tx.forEach(t=>{const k=t.date+'|'+cents(t);have[k]=(have[k]||0)+1});
 const cat=r=>{r=String(r||'').trim();if(!r)return 'Other';const k=r.toLowerCase();if(!CM[k]){CM[k]=r[0].toUpperCase()+r.slice(1);newCats.push(CM[k])}return CM[k]};
 sheets.forEach(sh=>{const ym=sh.name.match(/\b(19|20)\d{2}\b/),yr=ym?ym[0]:String(new Date().getFullYear());let n=0;
 const rows=[...new Set(Object.keys(sh.cells).map(k=>+k.replace(/^[A-Z]+/,'')))].sort((a,b)=>a-b);
-rows.forEach(r=>{const g=k=>sh.cells[k+r],date=sDate(g('A'),yr),tot=snum(g('B'));if(!date||!tot)return;
+rows.forEach(r=>{const g=k=>sh.cells[k+r],date=sDate(g('A'),yr),tot=snum(g('B'));if(!date||isNaN(tot))return;
 const cr=String((g('C')||{}).v||'').trim(),c=cat(cr),tn=snum(g('D')),store=String((g('E')||{}).v||'').trim(),f=snum(g('F')),pay=String((g('G')||{}).v||'').trim(),X=MAIN(c)==='Transfers',{items,rest,fuel}=X?{items:[],rest:String(sh.notes['C'+r]||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),fuel:null}:noteItems(sh.notes['C'+r]);
 const tax=tn>0?Math.round(tn*100)/100:0,pre=Math.round((tot-tax)*100)/100,tf=tax>0;const nt=items.some(i=>i.notax);let it=items.map(i=>Object.assign({name:i.name,qty:i.qty||1,amt:i.amt,cat:i.tag?cat(i.tag):c,taxed:tf&&!i.notax},i.who?{who:i.who}:{},i.fee?{fee:i.fee}:{},i.saved?{saved:i.saved}:{}));
 const diff=Math.round((pre-it.reduce((a,i)=>a+i.amt,0))*100)/100;if(!it.length)it=[{name:(MAIN(c)==='Vehicle'&&SUB(c)==='Gas'?'Gas':SUB(c)||cr||store||'Purchase'),qty:1,amt:pre,cat:c,taxed:tf}];else if(Math.abs(diff)>=0.01){const ws=[...new Set(it.map(i=>i.who||''))];it.push(Object.assign({name:'Other items',qty:1,amt:diff,cat:c,taxed:tf},ws.length===1&&ws[0]?{who:ws[0]}:{}))}
