@@ -85,11 +85,11 @@ document.getElementById('sc').addEventListener('scroll',()=>{if(FSk!=='b')FSs=Da
 
 /* the Purchases header slides up 16px while the list moves. Once the finger is off the screen and the list has stopped,
    it drops back and the list glides so the nearest date heading (or the grey line between same-day purchases) sits just under it. */
-let SHt=0,SHtouch=false,SHsnap=0,SHlock=false,SHa=0,SHy=0,SHlt=0,SHts=false;
+let SHt=0,SHtouch=false,SHsnap=0,SHlock=false,SHa=0,SHy=0,SHlt=0,SHts=false,SHd0=0;
 function shStop(){if(SHa){cancelAnimationFrame(SHa);SHa=0}}
-function shGlide(d){shStop();const s=scEl.scrollTop,t0=performance.now(),DU=260;SHy=s;const step=now=>{if(Math.abs(scEl.scrollTop-SHy)>2){SHa=0;SHlock=false;SHsnap=0;clearTimeout(SHt);if(!SHtouch)SHt=setTimeout(shSettle,SHW);return}const k=Math.min(1,(now-t0)/DU);scEl.scrollTop=s+d*(1-Math.pow(1-k,3));SHy=scEl.scrollTop;SHa=k<1?requestAnimationFrame(step):0};SHa=requestAnimationFrame(step)}
+function shGlide(d){shStop();const s=scEl.scrollTop,t0=performance.now(),DU=260;SHy=s;const step=now=>{if(Math.abs(scEl.scrollTop-SHy)>1){SHa=0;SHlock=false;SHsnap=0;clearTimeout(SHt);if(!SHtouch)SHt=setTimeout(shSettle,SHW);return}const k=Math.min(1,(now-t0)/DU);scEl.scrollTop=s+d*(1-Math.pow(1-k,3));SHy=scEl.scrollTop;SHa=k<1?requestAnimationFrame(step):0};SHa=requestAnimationFrame(step)}
 const scEl=document.getElementById('sc');
-const shDown=e=>{if(e&&e.type==='touchstart')SHts=true;SHtouch=true;SHlt=Date.now();SHlock=false;SHsnap=0;shStop();clearTimeout(SHt)};['touchstart','touchmove'].forEach(k=>document.addEventListener(k,shDown,{capture:true,passive:true}));['wheel','pointerdown'].forEach(k=>document.addEventListener(k,()=>{SHlock=false;shStop()},{capture:true,passive:true}));
+const shDown=e=>{if(e&&e.type==='touchstart')SHts=true;SHtouch=true;SHlt=Date.now();SHd0=scEl.scrollTop;SHlock=false;SHsnap=0;shStop();clearTimeout(SHt)};['touchstart','touchmove'].forEach(k=>document.addEventListener(k,shDown,{capture:true,passive:true}));['wheel','pointerdown'].forEach(k=>document.addEventListener(k,()=>{SHlock=false;shStop()},{capture:true,passive:true}));
 const SHW=500,shEnd=e=>{if(e&&e.touches&&e.touches.length)return;SHtouch=false;SHts=false;clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)};
 document.addEventListener('touchend',shEnd,{capture:true,passive:true});document.addEventListener('touchcancel',shEnd,{capture:true,passive:true});
 function shSettle(){if(view!=='list')return;if(SHtouch){if(Date.now()-SHlt<(SHts?4000:1500)){clearTimeout(SHt);SHt=setTimeout(shSettle,300);return}SHtouch=false}const h=document.querySelector('.sth');if(!h)return;const up=!!h.style.transform;
@@ -98,7 +98,7 @@ const hb=h.getBoundingClientRect().bottom+(up&&!matchMedia('(orientation:landsca
 document.querySelectorAll('#ll .dh, #ll .card > .tap + .tap').forEach(e=>{const d=e.getBoundingClientRect().top-(hb+(e.classList.contains('dh')?6:0));if(best===null||Math.abs(d)<Math.abs(best))best=d});
 SHsnap=Date.now()+500;SHlock=true;h.style.transform='';
 if(best!==null&&Math.abs(best)>1&&Math.abs(best)<window.innerHeight/2)shGlide(best)}
-document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')return;const h=document.querySelector('.sth');if(h&&Date.now()>SHsnap&&!FSd&&!SHlock){h.style.transform=e.target.scrollTop>0?'translateY(-16px)':'';if(SHtouch&&Date.now()-SHlt>150){SHtouch=false;SHts=false}clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)}if(Date.now()-JM<400)return;const hs=document.querySelectorAll('[data-m]');if(!h||!hs.length)return;
+document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')return;const h=document.querySelector('.sth');if(h&&Date.now()>SHsnap&&!FSd&&!SHlock){h.style.transform=e.target.scrollTop>0?'translateY(-16px)':'';if(SHtouch&&Date.now()-SHlt>150&&Math.abs(e.target.scrollTop-SHd0)>80){SHtouch=false;SHts=false}clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)}if(Date.now()-JM<400)return;const hs=document.querySelectorAll('[data-m]');if(!h||!hs.length)return;
 const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});if(e.target.scrollTop<=4)m=curMon();
 if(m!==mon){mon=m;const b=document.querySelector('#lbar .mbtn');if(b)b.textContent=MN(m);const t=document.getElementById('mtot');if(t)t.textContent=monStat(m)}},{passive:true});
 
