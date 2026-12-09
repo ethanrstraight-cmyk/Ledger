@@ -85,20 +85,27 @@ document.getElementById('sc').addEventListener('scroll',()=>{if(FSk!=='b')FSs=Da
 
 /* the Purchases header slides up 16px while the list moves. Once the finger is off the screen and the list has stopped,
    it drops back and the list glides so the nearest date heading (or the grey line between same-day purchases) sits just under it. */
-let SHt=0,SHtouch=false,SHsnap=0,SHlock=false,SHa=0,SHy=0,SHlt=0,SHts=false,SHd0=0;
+let SHt=0,SHtouch=false,SHlock=false,SHa=0,SHy=0,SHlt=0,SHarm=false,SHrun=[];
+/* iPhone note: a finger that stops a gliding list is not reported to the page at all, so the line-up only runs when we know the finger is off:
+   after a reported lift, or after a glide that slowed down gently by itself. A sudden stop means a finger caught it, so we leave the list alone. */
 function shStop(){if(SHa){cancelAnimationFrame(SHa);SHa=0}}
-function shGlide(d){shStop();const s=scEl.scrollTop,t0=performance.now(),DU=260;SHy=s;const step=now=>{if(Math.abs(scEl.scrollTop-SHy)>1){SHa=0;SHlock=false;SHsnap=0;clearTimeout(SHt);if(!SHtouch)SHt=setTimeout(shSettle,SHW);return}const k=Math.min(1,(now-t0)/DU);scEl.scrollTop=s+d*(1-Math.pow(1-k,3));SHy=scEl.scrollTop;SHa=k<1?requestAnimationFrame(step):0};SHa=requestAnimationFrame(step)}
+function shGlide(d){shStop();const s=scEl.scrollTop,t0=performance.now(),DU=260;SHy=s;const step=now=>{if(Math.abs(scEl.scrollTop-SHy)>1){SHa=0;SHlock=false;SHarm=false;return}const k=Math.min(1,(now-t0)/DU);scEl.scrollTop=s+d*(1-Math.pow(1-k,3));SHy=scEl.scrollTop;if(k<1)SHa=requestAnimationFrame(step);else{SHa=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!SHa)SHlock=false}))}};SHa=requestAnimationFrame(step)}
 const scEl=document.getElementById('sc');
-const shDown=e=>{if(e&&e.type==='touchstart')SHts=true;SHtouch=true;SHlt=Date.now();SHd0=scEl.scrollTop;SHlock=false;SHsnap=0;shStop();clearTimeout(SHt)};['touchstart','touchmove'].forEach(k=>document.addEventListener(k,shDown,{capture:true,passive:true}));['wheel','pointerdown'].forEach(k=>document.addEventListener(k,()=>{SHlock=false;shStop()},{capture:true,passive:true}));
-const SHW=500,shEnd=e=>{if(e&&e.touches&&e.touches.length)return;SHtouch=false;SHts=false;clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)};
+const shDown=()=>{SHtouch=true;SHlt=Date.now();SHlock=false;SHarm=false;shStop();clearTimeout(SHt)};['touchstart','touchmove'].forEach(k=>document.addEventListener(k,shDown,{capture:true,passive:true}));
+document.addEventListener('pointerdown',()=>{SHlock=false;shStop()},{capture:true,passive:true});document.addEventListener('wheel',()=>{SHlock=false;shStop();SHarm=true;SHrun=[]},{capture:true,passive:true});
+const SHW=500,shEnd=e=>{if(e&&e.touches&&e.touches.length)return;SHtouch=false;SHarm=true;SHrun=[];clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)};
 document.addEventListener('touchend',shEnd,{capture:true,passive:true});document.addEventListener('touchcancel',shEnd,{capture:true,passive:true});
-function shSettle(){if(view!=='list')return;if(SHtouch){if(Date.now()-SHlt<(SHts?4000:1500)){clearTimeout(SHt);SHt=setTimeout(shSettle,300);return}SHtouch=false}const h=document.querySelector('.sth');if(!h)return;const up=!!h.style.transform;
+function shRunEnd(){const r=SHrun,v=[];for(let i=1;i<r.length;i++){const dt=r[i][0]-r[i-1][0];if(dt>0)v.push(Math.abs(r[i][1]-r[i-1][1])/dt)}if(!v.length)return '';const L=v[v.length-1];if(L>0.3)return 'caught';
+if(v.length>=5&&L<0.1){const w=v.slice(-5);if(w.every((x,i)=>!i||x<=w[i-1]*1.15+0.01))return 'gentle'}return ''}
+function shSettle(){if(view!=='list')return;if(SHtouch){if(Date.now()-SHlt<4000){clearTimeout(SHt);SHt=setTimeout(shSettle,300);return}SHtouch=false;SHarm=true}const h=document.querySelector('.sth');if(!h)return;const up=!!h.style.transform;
 if(scEl.scrollTop<=0){h.style.transform='';return}
+const how=shRunEnd();if(how==='caught')SHarm=false;else if(how==='gentle')SHarm=true;
+if(!SHarm||FSd)return;SHarm=false;
 const hb=h.getBoundingClientRect().bottom+(up&&!matchMedia('(orientation:landscape) and (max-height:600px)').matches?16:0);let best=null;
 document.querySelectorAll('#ll .dh, #ll .card > .tap + .tap').forEach(e=>{const d=e.getBoundingClientRect().top-(hb+(e.classList.contains('dh')?6:0));if(best===null||Math.abs(d)<Math.abs(best))best=d});
-SHsnap=Date.now()+500;SHlock=true;h.style.transform='';
-if(best!==null&&Math.abs(best)>1&&Math.abs(best)<window.innerHeight/2)shGlide(best)}
-document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')return;const h=document.querySelector('.sth');if(h&&Date.now()>SHsnap&&!FSd&&!SHlock){h.style.transform=e.target.scrollTop>0?'translateY(-16px)':'';if(SHtouch&&Date.now()-SHlt>150&&Math.abs(e.target.scrollTop-SHd0)>80){SHtouch=false;SHts=false}clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)}if(Date.now()-JM<400)return;const hs=document.querySelectorAll('[data-m]');if(!h||!hs.length)return;
+SHlock=true;h.style.transform='';
+if(best!==null&&Math.abs(best)>1&&Math.abs(best)<window.innerHeight/2)shGlide(best);else requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!SHa)SHlock=false}))}
+document.getElementById('sc').addEventListener('scroll',e=>{if(view!=='list')return;const h=document.querySelector('.sth');if(h&&!FSd&&!SHlock){h.style.transform=e.target.scrollTop>0?'translateY(-16px)':'';const t=performance.now();if(SHrun.length&&t-SHrun[SHrun.length-1][0]>100){if(!SHtouch)SHarm=false;SHrun=[]}SHrun.push([t,e.target.scrollTop]);if(SHrun.length>12)SHrun.shift();clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)}if(Date.now()-JM<400)return;const hs=document.querySelectorAll('[data-m]');if(!h||!hs.length)return;
 const y=h.getBoundingClientRect().bottom+8;let m=hs[0].dataset.m;hs.forEach(e=>{if(e.getBoundingClientRect().top<=y)m=e.dataset.m});if(e.target.scrollTop<=4)m=curMon();
 if(m!==mon){mon=m;const b=document.querySelector('#lbar .mbtn');if(b)b.textContent=MN(m);const t=document.getElementById('mtot');if(t)t.textContent=monStat(m)}},{passive:true});
 
