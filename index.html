@@ -88,7 +88,7 @@ document.getElementById('sc').addEventListener('scroll',()=>{if(FSk!=='b')FSs=Da
 let SHt=0,SHtouch=false,SHsnap=0;
 const scEl=document.getElementById('sc');
 document.addEventListener('touchstart',()=>{SHtouch=true;clearTimeout(SHt)},{capture:true,passive:true});
-const SHW=1000,shEnd=e=>{if(e&&e.touches&&e.touches.length)return;SHtouch=false;clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)};
+const SHW=500,shEnd=e=>{if(e&&e.touches&&e.touches.length)return;SHtouch=false;clearTimeout(SHt);SHt=setTimeout(shSettle,SHW)};
 document.addEventListener('touchend',shEnd,{capture:true,passive:true});document.addEventListener('touchcancel',shEnd,{capture:true,passive:true});
 function shSettle(){if(SHtouch||view!=='list')return;const h=document.querySelector('.sth');if(!h)return;const up=!!h.style.transform;
 if(scEl.scrollTop<=0){h.style.transform='';return}
