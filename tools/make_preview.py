@@ -52,4 +52,10 @@ rep('<body><div id="sc"><div id="app"></div></div>','<body><div id="sc"><div id=
 # no network calls from the preview
 s=re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">','<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; img-src \'self\' data: blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'">',s)
 s=s.replace("<title>Ledger</title>","<title>Ledger Design Preview</title>")
+
+# paystub import: the preview can't download the reader, so any picked photo is "read" as made-up paystub text
+rep("async function psRead(f,k){",r"""async function psRead(f,k){await new Promise(r=>setTimeout(r,700));const T=new Date(),dd=n=>ymd(new Date(T.getFullYear(),T.getMonth(),T.getDate()-n)),S=[
+`NORTHSIDE HARDWARE INC.\nPay Statement   Pay Date: ${dd(1+28*k)}\nEARNINGS      RATE     HOURS    CURRENT     YTD\nRegular       19.50    74.00    1,443.00    30,120.00\nOvertime      29.25     3.00       87.75     1,012.50\nVacation Pay                       61.23     1,220.00\nGROSS PAY                       1,591.98\nDEDUCTIONS             CURRENT\nIncome Tax              175.12\nCPP                      94.72\nEI                       26.11\nNET PAY               1,296.03`,
+`NORTHSIDE HARDWARE INC.\nPay Statement   Pay Date: ${dd(15+28*k)}\nEARNINGS      RATE     HOURS    CURRENT     YTD\nRegular       19.50    70.00    1,365.00    28,677.00\nStat Holiday  19.50     8.00      156.00       624.00\nVacation Pay                       60.84     1,158.77\nGROSS PAY                       1,581.84\nDEDUCTIONS             CURRENT\nIncome Tax              174.00\nCPP                      94.12\nEI                       25.94\nParking                  15.00\nNET PAY               1,272.78`];return{text:S[k%2],url:URL.createObjectURL(f)}}
+async function psReadReal(f,k){""")
 open(out,'w').write(s)
