@@ -504,9 +504,9 @@ const G=IC[m]=IC[m]||{v:0,s:{}},S=G.s[sb]=G.s[sb]||{v:0,i:{}},e=S.i[id]=S.i[id]|
 const cs=Object.entries(cat).sort((a,b)=>b[1].v-a[1].v),mx=cs.length?Math.max(...cs.map(x=>x[1].v)):1,is=Object.values(it).sort((a,b)=>b.a-a.a);
 return `<h1>Budget</h1><div style="margin-bottom:10px">${monIn()}</div>${availH()}
 <div class="card"><div class="muted">Total spent${AT?' · all time':''}</div><div class="big">${money(s-oth)}</div><small class="muted">${t.length} purchases · tax paid ${money(tx)}${sv>0?' · saved '+money(sv):''}${fee>0?' · deposits & fees '+money(fee):''}</small>${cc?`<div class="muted"><small>Credit card payments ${money(cc)} (not counted as spending)</small></div>`:''}</div>
-${AT?'':budCard()+cmpCard()}${oweCard()}
-${fl>0?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres filled</span><span>${fl.toFixed(1)} L</span></div><div class="row sp"><span>Fill-ups</span><span>${fn}</span></div><div class="row sp"><span>Average price per litre</span><span>$${(fc/fl).toFixed(3)}</span></div></div>`:''}
-<div class="card"><h3>Items by category</h3>${itCat(IC)}</div>`}
+${AT?'':budCard()+cmpCard()}
+<div class="card"><h3>Items by category</h3>${itCat(IC)}</div>
+${oweCard()}${fl>0?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres filled</span><span>${fl.toFixed(1)} L</span></div><div class="row sp"><span>Fill-ups</span><span>${fn}</span></div><div class="row sp"><span>Average price per litre</span><span>$${(fc/fl).toFixed(3)}</span></div></div>`:''}`}
 
 /* Items by category: main > subcategory > items (same names added up); tapping an item opens its purchase, or lists them if bought more than once. Open sections are remembered in IO. */
 let IO=new Set(),RSP=null;function ioT(d){const k=d.dataset.k;if(d.open)IO.add(k);else IO.delete(k)}
