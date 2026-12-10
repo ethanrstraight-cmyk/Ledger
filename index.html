@@ -397,12 +397,12 @@ const CHO={a:false,b:false};
 function chkDone(un){const x=D.tx.find(t=>t.id===sel);if(!x)return;delete x.chk;delete x.chkg;if(un)x.unsure=1;x.u=Date.now();save();toast(un?'Kept, marked price may be off':'Moved out of To check');draw()}
 function unsureClr(){const x=D.tx.find(t=>t.id===sel);if(!x)return;delete x.unsure;x.u=Date.now();save();draw()}
 const curMon=()=>ymd(new Date()).slice(0,7);
-const monIn=()=>`<button class="mbtn" onclick="openMP()">${MN(mon)}</button>`;
+let RALL=false;const monIn=()=>`<button class="mbtn" onclick="openMP()">${RALL&&view==='rep'?'All time':MN(mon)}</button>`;
 const MNS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function yearsList(){const c=new Date().getFullYear(),s=new Set([c]);(D.tx||[]).forEach(t=>{const y=+String(t.date).slice(0,4);if(y&&y<=c)s.add(y)});return[...s].sort((a,b)=>a-b)}
 let MP=null;
 function openMP(){const ys=yearsList(),[y,m]=mon.split('-').map(Number),o=document.createElement('div');o.id='mp';o.onclick=e=>{if(e.target===o)o.remove()};
-o.innerHTML=`<div class="sh"><div class="wh"><div class="wc" id="wm">${MNS.map((n,i)=>`<div class="wi" onclick="wTo('wm',${i})">${n}</div>`).join('')}</div><div class="wc" id="wy">${ys.map((v,i)=>`<div class="wi" onclick="wTo('wy',${i})">${v}</div>`).join('')}</div></div><div class="row sp" style="margin-top:12px"><button onclick="mpReset()">Reset</button><button class="pr" aria-label="Done" style="width:52px;height:52px;border-radius:50%;padding:0;font-size:22px" onclick="mpOk()">✓</button></div></div>`;
+o.innerHTML=`<div class="sh"><div class="wh"><div class="wc" id="wm">${MNS.map((n,i)=>`<div class="wi" onclick="wTo('wm',${i})">${n}</div>`).join('')}</div><div class="wc" id="wy">${ys.map((v,i)=>`<div class="wi" onclick="wTo('wy',${i})">${v}</div>`).join('')}</div></div><div class="row sp" style="margin-top:12px"><button onclick="mpReset()">Reset</button>${view==='rep'?`<button${RALL?' class="pr"':''} onclick="mpAll()">All time</button>`:''}<button class="pr" aria-label="Done" style="width:52px;height:52px;border-radius:50%;padding:0;font-size:22px" onclick="mpOk()">✓</button></div></div>`;
 document.body.appendChild(o);MP={ys};const wm=$('#wm'),wy=$('#wy');wm.scrollTop=(m-1)*44;wy.scrollTop=Math.max(0,ys.indexOf(y))*44;
 [wm,wy].forEach(w=>{let t;w.onscroll=()=>{clearTimeout(t);t=setTimeout(wFix,150);wPaint()}});wPaint()}
 const wI=id=>Math.round($('#'+id).scrollTop/44);
@@ -410,9 +410,10 @@ function wSel(){const ys=MP.ys;return{y:ys[Math.min(ys.length-1,Math.max(0,wI('w
 function wPaint(){if(!$('#mp'))return;const s=wSel(),n=new Date(),cy=n.getFullYear(),cm=n.getMonth()+1;$('#wm').querySelectorAll('.wi').forEach((e,i)=>{e.className='wi'+(i===s.m-1?' on':'')+(s.y===cy&&i+1>cm?' off':'')});$('#wy').querySelectorAll('.wi').forEach((e,i)=>{e.className='wi'+(MP.ys[i]===s.y?' on':'')})}
 function wFix(){if(!$('#mp'))return;const s=wSel(),n=new Date();if(s.y===n.getFullYear()&&s.m>n.getMonth()+1)wTo('wm',n.getMonth())}
 function wTo(id,i){$('#'+id).scrollTo({top:i*44,behavior:'smooth'})}
-function mpOk(){const s=wSel();$('#mp').remove();pickMon(s.y+'-'+pad(s.m),1)}
-function mpReset(){$('#mp').remove();pickMon('',1)}
-function pickMon(v,force){const c=curMon();v=v&&v<=c?v:c;if(v===mon&&!force)return;const a=document.getElementById('cmpc'),t0=a&&a.getBoundingClientRect().top;mon=v;draw();const b=document.getElementById('cmpc');if(a&&b)document.getElementById('sc').scrollTop+=b.getBoundingClientRect().top-t0}
+function mpOk(){const s=wSel();$('#mp').remove();RALL=false;pickMon(s.y+'-'+pad(s.m),1)}
+function mpReset(){$('#mp').remove();RALL=false;pickMon('',1)}
+function mpAll(){$('#mp').remove();RALL=true;cmpList=false;draw();top0()}
+function pickMon(v,force){const c=curMon();v=v&&v<=c?v:c;if(RALL&&view==='rep'){RALL=false;force=1}if(v===mon&&!force)return;const a=document.getElementById('cmpc'),t0=a&&a.getBoundingClientRect().top;mon=v;draw();const b=document.getElementById('cmpc');if(a&&b)document.getElementById('sc').scrollTop+=b.getBoundingClientRect().top-t0}
 let JM=0;
 function jumpMon(){JM=Date.now();const hs=[...document.querySelectorAll('[data-m]')];const t=hs.find(h=>h.dataset.m<=mon)||hs[hs.length-1];if(t&&t!==hs[0])t.scrollIntoView({block:'start'});else top0()}
 function detH(){const x=D.tx.find(t=>t.id===sel);if(!x){view='list';return listH()}const c=calc(x);
@@ -494,23 +495,23 @@ if(E.id){const old=D.tx.find(t=>t.id===E.id);if(old&&old.img&&old.img!==E.img)im
 learn(E.items);E.flags=null;delete E.match;sel=E.id;E=null;DR=null;runRec();save();view='det';draw();toast('Saved');top0()}
 
 /* ---------- reports ---------- */
-function repH(){const all=D.tx.filter(x=>x.date.startsWith(mon)),t=all.filter(x=>!isX(x));let s=0,tx=0,sv=0,fl=0,fc=0,fn=0,fee=0,oth=0,cc=0,cat={},it={},IC={};
-all.forEach(x=>{if(isX(x)&&x.items.some(i=>SUB(i.cat)==='Credit card payment'))cc+=calc(x).total});(D.acc.mv||[]).forEach(m=>{const a=D.acc.a.find(y=>y.id===m.to);if(a&&a.t==='cc'&&m.date.startsWith(mon))cc+=m.amt});
+function repH(){const AT=RALL,all=D.tx.filter(x=>AT||x.date.startsWith(mon)),t=all.filter(x=>!isX(x));let s=0,tx=0,sv=0,fl=0,fc=0,fn=0,fee=0,oth=0,cc=0,cat={},it={},IC={};
+all.forEach(x=>{if(isX(x)&&x.items.some(i=>SUB(i.cat)==='Credit card payment'))cc+=calc(x).total});(D.acc.mv||[]).forEach(m=>{const a=D.acc.a.find(y=>y.id===m.to);if(a&&a.t==='cc'&&(AT||m.date.startsWith(mon)))cc+=m.amt});
 t.forEach(x=>{const c=calc(x);s+=c.total;tx+=c.tax;sv+=x.saved||0;if(x.fuel&&x.fuel.l){fl+=+x.fuel.l;fc+=x.fuel.l*x.fuel.ppl;fn++}const v=itemVals(x);
 x.items.forEach((i,k)=>{fee+=i.fee||0;if(PPL.includes(i.who))oth+=v[k];if(mm()&&adultC(i.cat))return;const w=i.amt+c.tx[k],m=MAIN(i.cat)||'No description',sb=SUB(i.cat),g=cat[m]=cat[m]||{v:0,s:{}};g.v+=w;if(sb)g.s[sb]=(g.s[sb]||0)+w;
 if(i.amt<0&&v[k]===0)return;const n=(i.name||'Unnamed').trim(),id=n.toLowerCase();(it[id]=it[id]||{n,q:0,a:0});it[id].q+=i.qty||1;it[id].a+=v[k];
 const G=IC[m]=IC[m]||{v:0,s:{}},S=G.s[sb]=G.s[sb]||{v:0,i:{}},e=S.i[id]=S.i[id]||{n,q:0,a:0,p:{}};G.v+=v[k];S.v+=v[k];e.q+=i.qty||1;e.a+=v[k];e.p[x.id]=(e.p[x.id]||0)+v[k]})});
 const cs=Object.entries(cat).sort((a,b)=>b[1].v-a[1].v),mx=cs.length?Math.max(...cs.map(x=>x[1].v)):1,is=Object.values(it).sort((a,b)=>b.a-a.a);
 return `<h1>Budget</h1><div style="margin-bottom:10px">${monIn()}</div>${availH()}
-<div class="card"><div class="muted">Total spent</div><div class="big">${money(s-oth)}</div><small class="muted">${t.length} purchases · tax paid ${money(tx)}${sv>0?' · saved '+money(sv):''}${fee>0?' · deposits & fees '+money(fee):''}</small>${cc?`<div class="muted"><small>Credit card payments ${money(cc)} (not counted as spending)</small></div>`:''}</div>
-${budCard()}${cmpCard()}${oweCard()}
+<div class="card"><div class="muted">Total spent${AT?' · all time':''}</div><div class="big">${money(s-oth)}</div><small class="muted">${t.length} purchases · tax paid ${money(tx)}${sv>0?' · saved '+money(sv):''}${fee>0?' · deposits & fees '+money(fee):''}</small>${cc?`<div class="muted"><small>Credit card payments ${money(cc)} (not counted as spending)</small></div>`:''}</div>
+${AT?'':budCard()+cmpCard()}${oweCard()}
 ${fl>0?`<div class="card"><h3>Fuel</h3><div class="row sp"><span>Litres filled</span><span>${fl.toFixed(1)} L</span></div><div class="row sp"><span>Fill-ups</span><span>${fn}</span></div><div class="row sp"><span>Average price per litre</span><span>$${(fc/fl).toFixed(3)}</span></div></div>`:''}
 <div class="card"><h3>Items by category</h3>${itCat(IC)}</div>`}
 
 /* Items by category: main > subcategory > items (same names added up); tapping an item opens its purchase, or lists them if bought more than once. Open sections are remembered in IO. */
 let IO=new Set(),RSP=null,ICS='a',ICSW=false;function ioT(d){const k=d.dataset.k;if(d.open)IO.add(k);else IO.delete(k)}
 function itGo(id){const e=$('#sc');RSP=e?e.scrollTop:0;rv='rep';show(id)}
-function itCat(IC){const cs=Object.entries(IC).filter(x=>x[1].v>0.004).sort((a,b)=>b[1].v-a[1].v);if(!cs.length)return '<span class="muted">No data this month.</span>';const mx=Math.max(...cs.map(x=>x[1].v)),car='<small class="muted"><i class="car">▴</i></small>',dt=k=>`data-k="${esc(k)}" ontoggle="ioT(this)"${IO.has(k)?' open':''}`;
+function itCat(IC){const cs=Object.entries(IC).filter(x=>x[1].v>0.004).sort((a,b)=>b[1].v-a[1].v);if(!cs.length)return `<span class="muted">No data ${RALL?'yet':'this month'}.</span>`;const mx=Math.max(...cs.map(x=>x[1].v)),car='<small class="muted"><i class="car">▴</i></small>',dt=k=>`data-k="${esc(k)}" ontoggle="ioT(this)"${IO.has(k)?' open':''}`;
 const items=(S,k0,L)=>Object.entries(S.i).sort((a,b)=>b[1].a-a[1].a).map(([id,e])=>{const ps=Object.entries(e.p).map(([t,v])=>({t:D.tx.find(y=>y.id===t),v})).filter(x=>x.t).sort((a,b)=>(b.t.date+(b.t.time||'')).localeCompare(a.t.date+(a.t.time||''))),nm=`<span>${esc(e.n)}${e.q!==1?` <small class="muted">×${+e.q.toFixed(2)}</small>`:''}</span>`;
 if(ps.length===1)return `<div class="row sp tap" style="padding:5px 0 5px ${L}px" onclick="itGo('${ps[0].t.id}')">${nm}<span>${money(e.a)} <small class="muted">›</small></span></div>`;const k=k0+'|'+id;
 return `<details class="cat" ${dt(k)}><summary class="row sp" style="padding:5px 0 5px ${L}px;font-weight:400">${nm.replace(/<\/span>$/,' '+car+'</span>')}<span>${money(e.a)}</span></summary>${ps.map(x=>`<div class="row sp tap muted" style="padding:4px 0 4px ${L+14}px" onclick="itGo('${x.t.id}')"><small>${MDs(x.t.date)} · ${esc(x.t.merchant||'')}</small><small>${money(x.v)} ›</small></div>`).join('')}</details>`}).join('');
