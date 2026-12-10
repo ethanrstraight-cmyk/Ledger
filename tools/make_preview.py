@@ -52,6 +52,4 @@ rep('<body><div id="sc"><div id="app"></div></div>','<body><div id="sc"><div id=
 # no network calls from the preview
 s=re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">','<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; img-src \'self\' data: blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'">',s)
 s=s.replace("<title>Ledger</title>","<title>Ledger Design Preview</title>")
-# style chooser for Items by category (preview only, while the owner picks one)
-if "ICSW=false" in s: rep("ICSW=false","ICSW=true")
 open(out,'w').write(s)
