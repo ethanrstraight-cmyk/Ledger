@@ -729,15 +729,18 @@ if(m){const R=accRows(m,o).filter(r=>r.k!=='set'),f=cpFrom(),CA=cpCalc().A;
 const cpm=new Set((D.acc.mv||[]).filter(v=>v.cp&&v.from===m.id).map(v=>v.id));for(let i=R.length-1;i>=0;i--)if(R[i].k==='mv'&&cpm.has(R[i].id))R.splice(i,1);
 D.tx.forEach(t=>{if(t.date<f||isX(t))return;const c=cardOf(t);if(c&&accAft(t.date,t.u,m))R.push({d:t.date,u:t.u||0,k:'tx',id:t.id,c:-calc(t).total})});
 (D.acc.mv||[]).forEach(v=>{if(CA[v.id]>.004&&accAft(v.date,v.u,m))R.push({d:v.date,u:v.u||0,k:'cpa',id:v.id,c:CA[v.id]})});
-R.sort((x,y)=>x.d.localeCompare(y.d)||(x.k==='tx')-(y.k==='tx')||(x.k==='tx'?o[x.id]-o[y.id]:x.u-y.u));let b=+m.bal||0;R.forEach(r=>{if(accAft(r.d,r.u,m)){b+=r.c;if(r.k==='tx')M[r.id]={n:bankN(m),b:r2(b),dbt:false}}});R.forEach(r=>{if(!accAft(r.d,r.u,m)&&r.k==='tx')M[r.id]={n:bankN(m),b:null,dbt:false}})}
+R.sort((x,y)=>x.d.localeCompare(y.d)||(x.k==='tx')-(y.k==='tx')||(x.k==='tx'?o[x.id]-o[y.id]:x.u-y.u));accSeg(m,R);R.forEach(r=>{if(r.k==='tx')M[r.id]={n:bankN(m),b:r.b,dbt:false}})}
 return M}
 /* position of each purchase within its day as the list shows it, oldest = 0, so balances follow the list's order */
 function dayRank(){const g={},o={};D.tx.forEach(t=>(g[t.date]=g[t.date]||[]).push(t));Object.values(g).forEach(l=>dayOrd(l).reverse().forEach((t,i)=>o[t.id]=i));return o}
+/* running balance after each row, counted forward from the latest typed balance before it (any in hist); rows before the first typed balance get b=null (Balance N/A). R must be oldest first. */
+function accSeg(a,R){const H=(a.hist||[]).filter(h=>h[0]!==a.bd).map(h=>({d:h[0],b:+h[1]||0}));H.push({d:a.bd||'',b:+a.bal||0,cur:1});H.sort((x,y)=>x.d.localeCompare(y.d));const run=H.map(h=>h.b);
+R.forEach(r=>{let k=-1;for(let i=H.length-1;i>=0;i--){const h=H[i];if(h.cur?accAft(r.d,r.u,a):r.d>h.d){k=i;break}}if(k<0){r.b=null;r.na=1}else{delete r.na;run[k]+=r.c;r.b=r2(run[k])}})}
 function accRows(a,o){o=o||dayRank();const dbt=debtT(a.t),n=accNames(a),R=[];
 D.tx.forEach(t=>{if(t.pay&&!t.by&&n.includes(String(t.pay).trim().toLowerCase())){const v=calc(t).total;R.push({d:t.date,u:t.u||0,k:'tx',id:t.id,n:t.merchant,s:isX(t)?shortCat(t.items[0].cat):[...new Set(t.items.map(i=>shortCat(i.cat)).filter(Boolean))].join(', '),c:dbt?v:-v})}});
 (D.inc||[]).forEach(x=>{if(x.acct===a.id)R.push({d:x.date,u:x.u||0,k:'inc',id:x.id,n:x.from||IK[x.k],s:IK[x.k]||'Income',c:dbt?-x.amt:x.amt})});
 (D.acc.mv||[]).forEach(m=>{const o=D.acc.a.find(y=>y.id===(m.from===a.id?m.to:m.from));if(m.from===a.id)R.push({d:m.date,u:m.u||0,k:'mv',id:m.id,n:'To '+(o?o.name:'?'),s:m.note||'Money moved',c:dbt?m.amt:-m.amt});if(m.to===a.id)R.push({d:m.date,u:m.u||0,k:'mv',id:m.id,n:'From '+(o?o.name:'?'),s:m.note||(dbt?'Payment':'Money moved'),c:dbt?-m.amt:m.amt})});
-R.sort((x,y)=>x.d.localeCompare(y.d)||(x.k==='tx')-(y.k==='tx')||(x.k==='tx'?o[x.id]-o[y.id]:x.u-y.u));let b=+a.bal||0;R.forEach(r=>{if(accAft(r.d,r.u,a)){b+=r.c;r.b=b}});R.forEach(r=>{if(!accAft(r.d,r.u,a)){r.b=null;r.na=1}});
+R.sort((x,y)=>x.d.localeCompare(y.d)||(x.k==='tx')-(y.k==='tx')||(x.k==='tx'?o[x.id]-o[y.id]:x.u-y.u));accSeg(a,R);
 (a.hist||[]).forEach(h=>R.push({d:h[0],u:h[0]===a.bd?(a.bt||0):0,k:'set',n:'Balance typed in',b:h[1]}));
 return R.sort((x,y)=>y.d.localeCompare(x.d)||y.u-x.u)}
 function accH(){const a=(D.acc.a||[]).find(x=>x.id===accSel),TXI={};D.tx.forEach(t=>TXI[t.id]=t);if(!a){view='nw';return nwH()}const dbt=debtT(a.t),b=accBal(a),R=accRows(a);let out='',cur='';
