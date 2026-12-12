@@ -330,7 +330,7 @@ if(pinch&&ptr.size===2){const t=two(),r=cw.getBoundingClientRect(),mx=pinch.m.x-
 if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
 if(pan){if(Z.s>1){Z.x=pan.x0+e.clientX-pan.cx;Z.y=pan.y0+e.clientY-pan.cy;apply()}return}
 if(!drag)return;const p=pt(e),dx=p[0]-drag.p0[0],dy=p[1]-drag.p0[1],o=drag.o,P=SCN.pts;
-if(drag.mid){const a=drag.k,b=(a+1)%4;let mx=dx,my=dy;for(const i of[a,b]){mx=Math.min(Math.max(mx,-o[i][0]),W-o[i][0]);my=Math.min(Math.max(my,-o[i][1]),H-o[i][1])}for(const i of[a,b])P[i]=[o[i][0]+mx,o[i][1]+my]}
+if(drag.mid){const a=drag.k,b=(a+1)%4,hz=Math.abs(o[b][0]-o[a][0])>=Math.abs(o[b][1]-o[a][1]);let mx=hz?0:dx,my=hz?dy:0;for(const i of[a,b]){mx=Math.min(Math.max(mx,-o[i][0]),W-o[i][0]);my=Math.min(Math.max(my,-o[i][1]),H-o[i][1])}for(const i of[a,b])P[i]=[o[i][0]+mx,o[i][1]+my]}
 else P[drag.k]=[cl(o[drag.k][0]+dx,W),cl(o[drag.k][1]+dy,H)];scSvg();loupe(drag)};
 sv.onpointerup=sv.onpointercancel=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size)return;
 if(tap&&e.type==='pointerup'&&Date.now()-tap.t<400){const now=Date.now();if(!SCN.fs){SCN.fs=1;draw()}else if(now-last<320){last=0;Z.s>1.05?scZoom(0):zoomAt(3,tap.x,tap.y)}else last=now}
@@ -338,7 +338,7 @@ tap=null;pan=null;drag=null;loupe(null)};
 sv.onwheel=e=>{e.preventDefault();zoomAt(Z.s*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002)),e.clientX,e.clientY)}}
 function scZoom(s){if(!ZM)return;if(!s){ZM.s=1;ZM.x=0;ZM.y=0;ZM.apply()}}
 function loupe(dg){const L=$('#lp');if(!L)return;if(!dg){L.style.display='none';return}const P=SCN.pts,a=P[dg.k],b=P[(dg.k+1)%4],f=dg.mid?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a,c=SCN.cv,sv=$('#cs'),r=sv.getBoundingClientRect(),z=3*r.width/c.width*(L.width/120),x=L.getContext('2d');
-L.style.display='block';const right=f[0]<c.width/2,low=f[1]<c.height*0.3;L.style.left=right?'':'8px';L.style.right=right?'8px':'';L.style.top=low?'':'8px';L.style.bottom=low?'8px':'';
+L.style.display='block';{const cw=$('#cw').getBoundingClientRect(),S=120,g=14,px=r.left-cw.left+f[0]*r.width/c.width,py=r.top-cw.top+f[1]*r.height/c.height,vw=Math.min(cw.width,innerWidth-cw.left),vh=Math.min(cw.height,innerHeight-cw.top);let y=py-S-g-36;if(y<4)y=py+g+36;y=Math.max(4,Math.min(vh-S-4,y));const x=Math.max(4,Math.min(vw-S-4,px-S/2));L.style.right=L.style.bottom='';L.style.left=x+'px';L.style.top=y+'px'}
 x.setTransform(1,0,0,1,0,0);x.fillStyle='#222';x.fillRect(0,0,L.width,L.height);x.setTransform(z,0,0,z,L.width/2-f[0]*z,L.height/2-f[1]*z);x.drawImage(c,0,0);
 x.lineWidth=3/z;x.strokeStyle='#4fb38e';x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();
 x.setTransform(1,0,0,1,0,0);x.strokeStyle='#fff';x.lineWidth=2;const m=L.width/2;x.beginPath();x.moveTo(m-14,m);x.lineTo(m+14,m);x.moveTo(m,m-14);x.lineTo(m,m+14);x.stroke()}
