@@ -189,7 +189,8 @@ function chainAny(text){for(const [r,n] of CHINT)if(r.test(text))return n;const 
 function parseReceipt(text,rate){
 rate=rate||5;
 const L=String(text).split(/\r?\n/).map(s=>{s=s.replace(/\b(?:6ST|G5T|65T|GS1|G51|6S1|GSI|6SI|G5I)\b/g,'GST').replace(/§\s*(?=\d)/g,'$').replace(/^[\s|{}~]+|[\s|{}~]+$/g,'');for(let k=0;k<2;k++)s=s.replace(/(\d[.,]\d{2}(?:\s[A-Z]{1,3})?)\s{3,}\S{1,2}$/,'$1').replace(/\s{2,}[^\w\s$().-]{1,2}$/,'').replace(/\s{3,}[a-z$]$/,'').replace(/^[^\w\s$(*+\-"“'<]{1,2}\s+/,'').replace(/^[a-z]\s+(?=[A-Z(*])/,'').replace(/^[\s|{}~]+|[\s|{}~]+$/g,'');return s}).map(s=>s.replace(/\s~+\s/g,' ').replace(/\b(?:[T7][O0Q]|[O0])[T1]A[L1I]\b/gi,'TOTAL').replace(/\bSUB\s?T[0O]TAL\b/gi,'SUBTOTAL').trim()).filter(Boolean);
-const o={merchant:knownMerchant(text)||fuzzyMerchant(L)||chainAny(text)||merchantOf(L),date:'',time:'',items:[],subtotal:null,tax:null,total:null,saved:0,mode:'none',taxFixed:null,flags:[]};
+const xr=typeof xrStore==='function'&&typeof D!=='undefined'&&D&&D.tx;
+const o={merchant:(xr&&xrStore(text,L))||knownMerchant(text)||fuzzyMerchant(L)||chainAny(text)||merchantOf(L),date:'',time:'',items:[],subtotal:null,tax:null,total:null,saved:0,mode:'none',taxFixed:null,flags:[]};
 const letters=new Set();L.forEach(s=>{for(const m of s.matchAll(/\b([A-Z])\s*[-=]\s*(?:GST|PST|HST)\b/g))letters.add(m[1])});
 const gstLine=L.some(x=>/\b(gst|hst)\b/i.test(x)&&!/included/i.test(x)&&amtOf(x));
 const qtyCol=L.some(s=>/(^|\s)(qty|#)(\s|$).*(price|amount|total)/i.test(s));
@@ -281,8 +282,9 @@ let sum=R2(o.items.reduce((x,i)=>x+i.amt,0));
 if(!o.items.length&&o.total!=null){if(candName)o.flags.push('The item price wasn’t readable, so the receipt’s subtotal was used. Check the price.');o.items.push({raw:candName||(o.fuel?'Fuel'+(o.fuel.grade?' ('+o.fuel.grade+')':''):codeName!=='\u0000'&&cleanName(codeName))||(o.fuel?'Fuel'+(o.fuel.grade?' ('+o.fuel.grade+')':''):'Purchase'),code:'',qty:1,amt:R2(o.subtotal!=null?o.subtotal:o.total-(taxIncl?0:(tax||0))),taxed:false,saved:0});sum=o.items[0].amt}
 // one misread digit (6/8/0/9, 1/7, 3/8, 5/6…): if changing a single digit in one price makes the items match the subtotal, fix it and say so
 {const want=o.subtotal!=null?o.subtotal:(o.total!=null&&tax!=null&&!taxIncl&&totLine?R2(o.total-tax):null);
-if(want!=null&&o.items.length>1&&Math.abs(sum-want)>0.011){const CF={0:'689',1:'74',2:'7',3:'85',4:'19',5:'639',6:'850',7:'12',8:'3690',9:'804'},hit=[];
+if(want!=null&&o.items.length>1&&Math.abs(sum-want)>0.011){const CF={0:'689',1:'74',2:'7',3:'85',4:'19',5:'639',6:'850',7:'12',8:'3690',9:'804'},hit=[];if(xr)Object.entries(XR().dg).forEach(([x,y])=>{for(const c of y)if(!CF[x].includes(c))CF[x]+=c});
 o.items.forEach((i,k)=>{if(i.amt<=0)return;const st=Math.abs(i.amt).toFixed(2);for(let p=0;p<st.length;p++){const c=st[p];if(!CF[c])continue;for(const r of CF[c]){const v=+(st.slice(0,p)+r+st.slice(p+1));if(Math.abs(R2(sum-i.amt+v)-want)<0.006)hit.push([k,v])}}});
+if(hit.length>1&&xr){const kn=hit.filter(([k,v])=>xrPrices(o.items[k].raw).some(p=>Math.abs(p-v)<0.006));if(kn.length===1)hit.splice(0,hit.length,kn[0])}
 if(hit.length===1){const [k,v]=hit[0],it=o.items[k];o.flags.push('“'+(it.raw||'Item')+'” read as '+money(it.amt)+', changed to '+money(v)+' so the items add up to the receipt. Check it.');it.amt=v;sum=R2(o.items.reduce((x,i)=>x+i.amt,0))}}}
 if(tax!=null&&tax>0.2*Math.max(o.total||0,sum)&&Math.max(o.total||0,sum)>0){const b=Math.max(o.total||0,sum);tax=taxIncl?R2(b*rate/(100+rate)):R2(sum*rate/100);o.flags.push('The tax amount looked misread, so it was recalculated at '+rate+'%. Check it against the receipt.')}
 if(tax==null&&o.total!=null&&(totLine||(pay!=null&&o.subtotal!=null&&o.total-o.subtotal<=0.2*o.subtotal))){const t=R2(o.total-(o.subtotal!=null?o.subtotal:sum));tax=t>=0?t:null}
@@ -316,7 +318,7 @@ const akeys=i=>[i.code?'C:'+i.code:'',i.raw?'N:'+normKey(i.raw):''].filter(k=>k&
 const aliasFor=i=>{const A=D.alias||{};for(const k of akeys(i))if(A[k])return A[k];return null};
 function learn(items){D.alias=D.alias||{};items.forEach(i=>{if(!i.raw)return;const k=akeys(i)[0];if(!k)return;const c=i.cat==='No description'?'':i.cat;if(i.name!==i.raw||c)D.alias[k]={name:i.name,cat:c}})}
 function fromParsed(p){const e=blank();e.date=p.date||ymd(new Date());e.time=p.time||'';e.merchant=p.merchant;e.mode=p.mode;e.taxFixed=p.taxFixed;e.saved=p.saved||0;e.flags=p.flags;e.fuel=p.fuel||null;e.rate=D.rate;
-e.items=p.items.map(i=>{const a=aliasFor(i)||rawFor(i);return{name:a?a.name:i.raw,raw:i.raw,code:i.code||'',qty:i.qty||1,amt:i.amt,cat:a?a.cat||'':'',taxed:!!i.taxed,saved:i.saved||0,reg:i.reg||0}});
+e.om=p.merchant||'';e.items=p.items.map(i=>{const a=aliasFor(i)||rawFor(i)||(i.amt>=0&&xrItem(i.raw,p.merchant));return{name:a?a.name:i.raw,raw:i.raw,code:i.code||'',qty:i.qty||1,amt:i.amt,oa:i.amt,cat:a?a.cat||'':'',taxed:!!i.taxed,saved:i.saved||0,reg:i.reg||0}});
 const cs=[...new Set(e.items.map(i=>i.cat).filter(Boolean))];
 if(!cs.length&&e.fuel&&D.cats.includes('Transport'))e.cat='Transport';
 if(cs.length===1&&e.items.every(i=>i.cat))e.cat=cs[0];else if(cs.length){e.split=true;e.cat=cs[0];e.brush=cs[0]}
@@ -324,6 +326,37 @@ if(!cs.length&&!e.cat){const st=lmStore(e.merchant),c=st&&lmTop(st.cat,st.n);if(
 return e}
 // a printed item name seen on an earlier receipt → the name and category it was saved with
 function rawFor(i){const k=i.raw&&normKey(i.raw);if(!k)return null;for(let j=D.tx.length-1;j>=0;j--){const t=D.tx[j];for(const x of t.items)if(x.raw&&(i.code&&x.code===i.code||normKey(x.raw)===k)&&x.name)return{name:x.name,cat:x.cat==='No description'?'':x.cat}}const hit=Object.values(LRN().I).find(x=>normKey(x.name)===k);if(hit){const c=Object.entries(hit.cat).sort((a,b)=>b[1]-a[1])[0];return{name:hit.name,cat:c?c[0]:''}}return null}
+
+/* ---------- cross-checking scans against all saved receipts (every store) ---------- */
+// Learns from what earlier scans read versus what was saved: store phone/GST numbers and misread store names (om),
+// item names (fuzzy, any store; the same store counts first) and which digits get misread for which (oa vs amt).
+let XRc=null,XRk='';
+const sq=s=>normKey(s).replace(/ /g,'').replace(/0/g,'O').replace(/[1I]/g,'L').replace(/5/g,'S').replace(/8/g,'B');
+function xrKeys(text){const K=new Set(),A=String(text||'').split(/\n/),em=A.map((l,j)=>/@\S+\.\w/.test(l)?j:-1).filter(j=>j>=0);A.forEach((l,j)=>{const cust=em.some(e=>Math.abs(e-j)<=2);const n=l.replace(/[Oo]/g,'0').replace(/[lI|]/g,'1').replace(/[S%$]/g,'5').replace(/B/g,'8');let m;
+for(m of n.matchAll(/(?<!\d)\(?([2-9]\d\d)\)?[\s.-]{0,2}(\d{3})[\s.-]{0,2}(\d{4})(?!\d)/g)){const k=m[1]+m[2]+m[3];if(!cust&&!/^8(00|33|44|55|66|77|88)/.test(k))K.add('P'+k)}
+for(m of l.replace(/[Oo]/g,'0').matchAll(/(?<!\d)(\d{9})\s*R\s?T/gi))K.add('G'+m[1])});return [...K]}
+function XR(){const k=D.tx.length+':'+D.tx.reduce((a,t)=>Math.max(a,t.u||0),0);if(XRc&&XRk===k)return XRc;
+const st={},om={},it=[],dg={};
+D.tx.forEach(t=>{if(t.smp||!t.merchant)return;const m=t.merchant;
+if(t.ocr)xrKeys(t.ocr).forEach(x=>{(st[x]=st[x]||{})[m]=(st[x][m]||0)+1});
+if(t.om&&t.om!==m){const q=sq(t.om);if(q.length>=3)(om[q]=om[q]||{})[m]=(om[q][m]||0)+1}
+(t.items||[]).forEach(i=>{if(!i.name||i.amt<0)return;const nm=sq(i.name),rw=i.raw?sq(i.raw):'';if(nm.length>=4||rw.length>=4)it.push({nm,rw,name:i.name,cat:i.cat==='No description'?'':i.cat,m,amt:i.amt,u:t.u||0});
+if(i.oa!=null&&i.oa!==i.amt){const a=Math.abs(i.oa).toFixed(2),b=Math.abs(i.amt).toFixed(2);if(a.length===b.length){const d=[...a].map((c,j)=>c!==b[j]?j:-1).filter(j=>j>=0);if(d.length===1){const x=a[d[0]],y=b[d[0]];(dg[x]=dg[x]||'').includes(y)||(dg[x]+=y)}}}})});
+XRc={st,om,it,dg};XRk=k;return XRc}
+const one=o=>{const e=Object.entries(o||{});return e.length===1?e[0][0]:''};
+// the store, from a phone or GST number on an earlier receipt, or a misread name that was corrected before
+function xrStore(text,L){const X=XR(),ks=xrKeys(text),votes={};
+ks.forEach(k=>{let m=one(X.st[k]);if(!m){const near=Object.keys(X.st).filter(x=>x[0]===k[0]&&x.length===k.length&&lev(x,k)===1&&one(X.st[x]));const ms=[...new Set(near.map(x=>one(X.st[x])))];if(ms.length===1)m=ms[0]}if(m)votes[m]=(votes[m]||0)+1});
+const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];if(best)return best[0];
+for(const l of (L||[]).slice(0,6)){const q=sq(l);if(q.length<3)continue;let m=one(X.om[q]);if(!m&&q.length>=6){const ms=[...new Set(Object.keys(X.om).filter(x=>Math.abs(x.length-q.length)<=2&&lev(x,q)<=Math.floor(q.length/4)).map(x=>one(X.om[x])).filter(Boolean))];if(ms.length===1)m=ms[0]}if(m)return m}
+return ''}
+// an item whose printed name is close to one saved before (this store first, then any store)
+function xrItem(raw,m){const q=sq(raw);if(q.length<4)return null;let best=null,bs=1e9;
+for(const x of XR().it){const same=m&&x.m.toLowerCase()===String(m).toLowerCase(),lim=Math.floor(q.length*(same?0.3:0.2));if(q.length<(same?4:6))continue;
+for(const c of [x.rw,x.nm]){if(!c||Math.abs(c.length-q.length)>lim)continue;const d=lev(c,q);if(d>lim)continue;const sc=d*10+(same?0:5)-(x.u/1e13);if(sc<bs){bs=sc;best=x}}}
+return best?{name:best.name,cat:best.cat}:null}
+// prices this item was saved at before (for choosing between possible digit fixes)
+function xrPrices(raw){const q=sq(raw);if(q.length<4)return [];return XR().it.filter(x=>[x.rw,x.nm].some(c=>c&&lev(c,q)<=Math.floor(q.length*0.25))).map(x=>x.amt)}
 
 /* ---------- learning from saved purchases (no rules to manage) ---------- */
 // Built from D.tx whenever it changes. Newer purchases count more (weight halves about every 6 months).
