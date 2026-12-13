@@ -408,8 +408,10 @@ function rmImg(){if(E.img&&!D.tx.some(t=>t.img===E.img))imgDel(E.img);E.img=null
 let SCN=null;
 function pickPhoto(){let i=$('#pickf');if(!i){i=document.createElement('input');i.id='pickf';i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i)}
 i.value='';i.onchange=()=>{const f=i.files&&i.files[0];if(f)loadPhoto(f)};i.click()}
-function loadPhoto(f){const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-SCN={cv:c,pts:D.autocrop===false?full(c):detect(c)};if(D.autocrop===false)return confirmCrop();view='scan';draw();top0()};im.onerror=()=>toast('Could not open that image');im.src=u}
+function loadPhoto(f){const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const s=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));let c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+let pts=D.autocrop===false?full(c):detect(c);
+if(D.autocrop!==false&&pts&&quadWide(pts)){busy('Turning the photo the right way up…');try{c=rotCv(c,await upDeg(c,pts));pts=detect(c)}catch(e){}busy(null)}
+SCN={cv:c,pts};if(D.autocrop===false)return confirmCrop();view='scan';draw();top0()};im.onerror=()=>toast('Could not open that image');im.src=u}
 const full=c=>[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];
 function order(p){const s=p.map(q=>q[0]+q[1]),d=p.map(q=>q[0]-q[1]),at=a=>p[a];const i=(arr,f)=>arr.indexOf(f(...arr));return[at(i(s,Math.min)),at(i(d,Math.max)),at(i(s,Math.max)),at(i(d,Math.min))]}
 function detect(cv){const s=Math.min(1,420/Math.max(cv.width,cv.height)),w=Math.max(1,Math.round(cv.width*s)),h=Math.max(1,Math.round(cv.height*s));
@@ -495,6 +497,10 @@ ox.putImageData(od,0,0);rx.putImageData(rd,0,0);out.raw=raw;return out}
 /* ---------- receipt orientation ---------- */
 function rotCv(cv,deg){const r=c=>{const o=document.createElement('canvas'),q=deg%180!==0;o.width=q?c.height:c.width;o.height=q?c.width:c.height;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o};const o=r(cv);if(cv.raw)o.raw=r(cv.raw);return o}
 const sideways=cv=>cv.width>cv.height*1.1;
+// a receipt lying sideways in the photo: read the top part of a small copy both ways and keep the clearer read, so the crop screen shows it upright
+const qd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),quadWide=p=>qd(p[0],p[1])+qd(p[3],p[2])>1.1*(qd(p[0],p[3])+qd(p[1],p[2]));
+async function upDeg(cv,pts){const out=flatten(cv,pts),k=Math.min(1,900/Math.max(out.width,out.height)),sm=document.createElement('canvas');sm.width=Math.round(out.width*k);sm.height=Math.round(out.height*k);sm.getContext('2d').drawImage(out,0,0,sm.width,sm.height);
+const w=await ocrWorker();let best=90,bc=-1;for(const d of [90,270]){const r=rotCv(sm,d),t=document.createElement('canvas');t.width=r.width;t.height=Math.round(r.height*0.45);t.getContext('2d').drawImage(r,0,0);const x=await w.recognize(t),c=x.data.confidence||0;if(c>bc){bc=c;best=d}}return best}
 
 /* ---------- read text (OCR) ---------- */
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';let OW=null,OCRP=null;
@@ -920,7 +926,7 @@ const phHrs=p=>(p.hrs||[]).reduce((a,x)=>a+(+x.h||0),0);
 let incSel=null;
 function incGo(id){incSel=id;conf='';view='ind';draw();top0()}
 function indH(){const x=(D.inc||[]).find(y=>y.id===incSel);if(!x){view='inc';return incH()}const a=(D.acc.a||[]).find(y=>y.id===x.acct),p=x.ph,g=p?phGross(p):0,d=p?phDed(p):0,h=p?phHrs(p):0,n=r2(g-d);
-return `<button class="lk" onclick="back('inc')">‹ Back</button><div class="card"><div class="muted">${MDs(x.date)} · ${IK[x.k]||'Other'}${a?' · into '+esc(a.name):''}</div><h1 style="margin:2px 0">${esc(x.from||IK[x.k]||'Income')}</h1><div class="big" style="color:var(--ac)">+${mny(x.amt)}</div></div>
+return `<button class="lk" onclick="back('inc')">‹ Back</button><div class="card"><div class="muted">${MDs(x.date)} · ${IK[x.k]||'Other'}${a?' · into '+esc(a.name):''}</div><h1 style="margin:2px 0">${esc(x.from||IK[x.k]||'Income')}</h1><div class="big" style="color:var(--ac)">+${mny(x.amt)}</div></div>${incPre(x,a)?`<div class="card"><h3>Not counted in ${esc(a.name)}</h3><p class="muted" style="margin:4px 0 10px">It’s dated before the balance you typed in on ${MDs(a.bd)}, so the app assumed that balance already included it.</p><button class="pr" onclick="incAddBal('${x.id}')">Add it to the balance</button></div>`:''}
 ${p?`<div class="card"><h3>Hours</h3>${p.hrs.map(y=>`<div class="row sp" style="margin-bottom:6px"><span>${esc(y.l||'Hours')}<br><small class="muted">${+(+y.h||0).toFixed(2)} h × ${mny(+y.r||0)}/h</small></span><span>${mny((+y.h||0)*(+y.r||0))}</span></div>`).join('')}<hr>
 ${p.vp?`<div class="row sp"><span>Hours pay</span><span>${mny(phHP(p))}</span></div>${p.vp.m!=='bank'?`<div class="row sp"><span>Vacation pay <small class="muted">${p.vp.m==='use'?'from your bank':'paid out'}</small></span><span>${mny(p.vp.a)}</span></div>`:''}`:''}<div class="row sp"><b>Gross pay <small class="muted" style="font-weight:400">${+h.toFixed(2)} h</small></b><b>${mny(g)}</b></div></div>
 ${p.vp?`<div class="card"><h3>Vacation pay</h3><div class="row sp"><span>${VPM[p.vp.m]||''}</span><span>${mny(p.vp.a)}</span></div>${phHP(p)>0?`<small class="muted">${(p.vp.a/phHP(p)*100).toFixed(2)}% of your hours pay</small>`:''}<div class="row sp" style="margin-top:6px"><span>Total banked now</span><span>${mny(vpBank())}</span></div></div>`:''}
@@ -959,7 +965,12 @@ function incT(){const p=IN&&IN.ph,e=$('#intt');if(!p||!e)return;const g=phGross(
 const vp=p.vp&&+p.vp.a?p.vp:null;e.innerHTML=`${vp?`<div class="row sp"><span>Hours pay</span><span>${mny(phHP(p))}</span></div>${vp.m==='bank'?`<div class="row sp muted"><span>Vacation pay banked</span><span>${mny(+vp.a)}</span></div>`:`<div class="row sp"><span>Vacation pay</span><span>${mny(+vp.a)}</span></div>`}`:''}<div class="row sp"><span>Gross pay <small class="muted">${+phHrs(p).toFixed(2)} h</small></span><span>${mny(g)}</span></div><div class="row sp"><span>Deductions</span><span>−${mny(d)}</span></div><div class="row sp"><b>Take-home</b><b>${mny(n)}</b></div>${IN.man&&Math.abs(IN.amt-n)>.004?`<small style="color:#b86e00">The amount deposited is ${mny(Math.abs(IN.amt-n))} ${IN.amt<n?'less':'more'} than this. <button class="lk sm" onclick="IN.man=false;incT()">Use ${mny(n)}</button></small>`:''}`}
 function incSave(){const x=IN;if(!(x.amt>0))return toast('Enter the amount');if(x.ph){x.ph.hrs=x.ph.hrs.filter(h=>+h.h||+h.r||String(h.l).trim());x.ph.ded=x.ph.ded.filter(d=>+d.a||String(d.n).trim()&&d.a!=='');if(x.ph.vp&&+x.ph.vp.a>0)x.ph.vp={a:r2(+x.ph.vp.a),m:x.ph.vp.m||'out'};else delete x.ph.vp}
 delete x.man;x.from=String(x.from||'').trim();x.note=String(x.note||'').trim();x.amt=r2(x.amt);x.u=Date.now();D.inc=D.inc||[];if(x.id){const k=D.inc.findIndex(y=>y.id===x.id);if(k>=0)D.inc[k]=x;else D.inc.push(x)}else{x.id=uid();D.inc.push(x)}
-IN=null;conf='';save();closeM();incGo(x.id);toast('Saved')}
+IN=null;conf='';save();closeM();incGo(x.id);toast('Saved');const a=(D.acc.a||[]).find(y=>y.id===x.acct);if(incPre(x,a))incAsk(x.id)}
+// income dated before the account's typed balance: the app assumes that balance already includes it, unless the owner says it doesn't
+const incPre=(x,a)=>!!(a&&x&&!x.inb&&!accAft(x.date,x.u,a)&&(x.u||0)>(a.bt||0));
+function incAsk(id){const x=(D.inc||[]).find(y=>y.id===id),a=x&&(D.acc.a||[]).find(y=>y.id===x.acct);if(!a)return;
+modal(`<h3>Is this already in your balance?</h3><p>You typed in the ${esc(a.name)} balance on ${MDs(a.bd)} as ${mny(+a.bal||0)}. This ${mny(x.amt)} is dated ${MDs(x.date)}, before that.</p><p class="muted">If your bank balance already showed this money when you typed it in, choose “Already included”.</p><div class="row" style="gap:8px;margin-top:10px"><button class="pr" onclick="incAddBal('${id}')">Add it to the balance</button><button onclick="closeM()">Already included</button></div>`)}
+function incAddBal(id){const x=(D.inc||[]).find(y=>y.id===id),a=x&&(D.acc.a||[]).find(y=>y.id===x.acct);if(!a)return closeM();const v=debtT(a.t)?-x.amt:x.amt;a.bal=r2((+a.bal||0)+v);(a.hist||[]).forEach(h=>{if(h[0]===a.bd)h[1]=a.bal});a.u=Date.now();x.inb=1;x.u=Date.now();save();closeM();draw();toast('Added to '+a.name)}
 function incDel(){if(conf!=='in'+IN.id){conf='in'+IN.id;return incR()}D.inc=D.inc.filter(y=>y.id!==IN.id);D.del[IN.id]=Date.now();IN=null;conf='';save();closeM();if(view==='ind')view='inc';draw();toast('Deleted')}
 
 /* ---------- investments (stocks: holdings, buy lots, sales, gains, live prices, auto-purchases) ---------- */
