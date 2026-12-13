@@ -196,7 +196,7 @@ const NOT=/master\s*ca|credit\s*card|debit\s*card|\b(card|purchase|change|tender
 const SKIPN=/sku|lot\s*\w*ber\b|\[|terminal|employee|member|completed|order|received|^[\W\d]+$/i;
 const hdrI=L.findIndex(x=>/^(items?|products?|description|qty\s+item)\b/i.test(x)||/#\s*price|qty\s+price|price\s+amount/i.test(x)),subI=L.findIndex(x=>/sub\s*total|^\W*total\b|fee\s+total/i.test(x));
 const candName=hdrI>=0&&subI>hdrI?L.slice(hdrI+1,subI).filter(x=>!amtOf(x)&&/[A-Za-z]{2}/.test(x)&&!/^#|^(items?|price|qty)\b|price$/i.test(x)&&!SKIPN.test(x)).join(' ').replace(/[|¢~:;,_]+/g,' ').replace(/\s{2,}/g,' ').trim().slice(0,90):'';
-let chain=[],codeName='',contN=0,pendI=-9,depMiss=-1,pendL='',prevS='',totLine=false,last=null,lastItem=false,pend='',reg=0,savedTotal=null,savedAlt=null,taxIncl=false,taxTotal=null,taxSum=0,taxSeen=false,pay=null,disc=0;
+let pendSv=null,chain=[],codeName='',contN=0,pendI=-9,depMiss=-1,pendL='',prevS='',totLine=false,last=null,lastItem=false,pend='',reg=0,savedTotal=null,savedAlt=null,taxIncl=false,taxTotal=null,taxSum=0,taxSeen=false,pay=null,disc=0;
 const open=r=>(r.match(/\(/g)||[]).length>(r.match(/\)/g)||[]).length;
 const P4=x=>/(^|\s)4\d\.\d{2}\b/.test(x)&&!/\$\s*4\d\.\d{2}/.test(x);
 const MOD=/^(add|no|extra|xtra|sub|with|without|side|light|less|more|easy)\b:?\s/i,ADDR=/,\s*(AB|BC|SK|MB|ON|QC|NS|NB|PE|NL|YT|NT|NU)\b|\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/;
@@ -206,7 +206,7 @@ const a=amtOf(s);
 if(!a){
 if(/\d+(?:\.\d+)?\s*(kg|lb)\s*@/i.test(s)){const nm=s.replace(/\s*[\d.]+\s*(kg|lb)\s*@.*$/i,'').trim();if(/[A-Za-z]{3}/.test(nm)){pend=nm;pendL=s}continue}
 const m=s.match(/^(\d+)\s*x\s*\$?(\d+\.\d{2})\s*each/i);
-if(m){const ok=pend&&li-pendI<=4&&!ADDR.test(pend);last={raw:ok?cleanName(chain.length>1&&chain.at(-1)===pend?chain.slice(-3).join(' '):pend):'Item',code:'',qty:+m[1],amt:R2(m[1]*m[2]),taxed:false,saved:0,needName:!ok};o.items.push(last);lastItem=false;continue}
+if(m){const ok=pend&&li-pendI<=4&&!ADDR.test(pend);last={raw:ok?cleanName(chain.length>1&&chain.at(-1)===pend?chain.slice(-3).join(' '):pend):'Item',code:'',qty:+m[1],amt:R2(m[1]*m[2]),taxed:false,saved:0,needName:!ok};if(pendSv&&Math.abs(pendSv.p-m[2])<0.011){last.reg=pendSv.reg;last.saved=R2((pendSv.reg-pendSv.p)*last.qty);pendSv=null}o.items.push(last);lastItem=false;continue}
 if(/^dep[o0]s|^env|eco\s*fee/i.test(s)&&last&&!last.discount)depMiss=o.items.length-1;
 if(MOD.test(s)&&pend){pendL=s;continue}
 if(last&&last.needName&&!o.subtotal&&/[A-Za-z]{3}/.test(s)&&!SKIPN.test(s)&&!/price|sav/i.test(s)){last.raw=cleanName(s);delete last.needName;continue}
@@ -221,8 +221,8 @@ if(/total\s+savings|total\s+saved/i.test(lab)){savedTotal=a.amt;lastItem=false;c
 if(/discounts?\s*&\s*specials/i.test(lab)){savedAlt=a.amt;lastItem=false;continue}
 if(/^you\s+saved/i.test(lab)){if(lastItem&&last){last.saved=R2((last.saved||0)+a.amt)}else if(savedTotal==null)savedTotal=a.amt;lastItem=false;continue}
 if(/^(regular|reg\.?|\w{0,4}ular)\s+price/i.test(lab)){reg=a.amt;continue}
-if(!a.neg&&/[nm]b[eo]r\s+sav/i.test(lab)){if(last&&!last.saved)last.saved=a.amt;continue}
-if(/^(our|[q0o]ur|sale|\w{0,3}[nm]b[eo]r)\s+price/i.test(lab)){if(reg&&last&&reg>a.amt){last.reg=reg;last.saved=R2(reg-a.amt)}reg=0;continue}
+if(!a.neg&&/[nm]b[eo]r\s+sav/i.test(lab)){if(last&&!last.saved)last.saved=a.amt;else if(!last&&savedTotal==null)savedTotal=a.amt;continue}
+if(/^(our|[q0o]ur|sale|\w{0,3}[nm]b[eo]r)\s+price/i.test(lab)){if(reg&&last&&reg>a.amt){last.reg=reg;last.saved=R2(reg-a.amt)}else if(reg&&!last&&reg>a.amt)pendSv={reg,p:a.amt};reg=0;continue}
 if(/sub\s*total/i.test(lab)){o.subtotal=a.amt;lastItem=false;continue}
 if(/^\W*([A-Z]\s*[=-]\s*|[A-Z]\s+(?=gst|hst|pst))?(\d+(?:\.\d+)?\s*%\s*)?(total\s+)?(gst|pst|hst|tax)\b/i.test(lab)&&!/#/.test(lab)){
 if(/total\s+tax/i.test(lab))taxTotal=a.amt;
