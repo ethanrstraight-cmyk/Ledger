@@ -149,6 +149,7 @@ const R2=n=>Math.round(n*100)/100;
 const AMT_RE=/(-?)\s*\$?\s*(\d{1,6}\.\d{2})(?!\d)(?:\s+([A-Z*]{1,4}))?\s*$/;
 // fixes common OCR slips in the price at the end of a line: O/o→0, l/I/|→1, S→$, "5 .49", "4,97", flags of 1–4 letters ("GJ", "MRJ"), trailing minus ("1.50-")
 function amtFix(s){let neg=false;s=s.replace(/\s+$/,'');
+s=s.replace(/\(\s*\$?\s*(\d{1,6}[.,]\d{2})\s*\)$/,(x,n)=>{neg=true;return n});s=s.replace(/\$\s?(\d{1,5}) (\d{2})$/,'$$$1.$2');
 s=s.replace(/(\d[.,]\s?\d{2})\s*-\s*([A-Z]{1,4})?$/,(x,n,f)=>{neg=true;return n+(f?' '+f:'')});
 s=s.replace(/(^|\s)[S$]?\s?([\dOolI|]{1,6})\s?[.,]\s?([\dOolI]{2})(\s+[A-Z*]{1,4})?$/,(x,pre,d,c,f)=>{const dd=d.replace(/[Oo]/g,'0').replace(/[lI|]/g,'1'),cc=c.replace(/[Oo]/g,'0').replace(/[lI]/g,'1');if(!/\d/.test(d+c)||(/^[A-Za-z|]+$/.test(d)&&d.length>1))return x;return pre+(x.trim()[0]==='$'||/^\s?S\s?[\dOolI]/.test(x.slice(pre.length))?'$':'')+dd+'.'+cc+(f?' '+f.trim():'')});
 return{s,neg}}
@@ -157,8 +158,10 @@ const cleanName=s=>String(s||'').replace(/[:\s]+$/,'').replace(/\s{2,}/g,' ').tr
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 function dateOf(s){let m;
 if(m=s.match(/\b(20\d\d)[\/.-](\d{1,2})[\/.-](\d{1,2})\b/)){const fx=v=>v.length===2&&/[689]/.test(v[0])?+v[1]:+v;let mo=+m[2],d=+m[3];if(mo>12)mo=fx(m[2]);if(d>31)d=fx(m[3]);if(mo>=1&&mo<=12&&d>=1&&d<=31)return{d:m[1]+'-'+pad(mo)+'-'+pad(d),fix:mo!==+m[2]||d!==+m[3]}}
-if(m=s.match(/\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)\b/)){const mo=MON[m[1].toLowerCase()];if(mo)return{d:m[3]+'-'+pad(mo)+'-'+pad(+m[2])}}
-if(m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d\d|\d\d)\b/)){const a=+m[1],b=+m[2],y=m[3].length===2?2000+ +m[3]:+m[3];let mo,d,amb=false;
+if(m=s.match(/\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s*(20\d\d)\b/)){const mo=MON[m[1].toLowerCase()];if(mo)return{d:m[3]+'-'+pad(mo)+'-'+pad(+m[2])}}
+if(m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d\d|\d\d)\b/)){let a=+m[1],b=+m[2],y=m[3].length===2?2000+ +m[3]:+m[3];let mo,d,amb=false;const cy=new Date().getFullYear();
+// "26/11/02" = 2026-11-02 when day/month/year would be years ago
+if(m[3].length===2&&y<cy-3&&2000+a>=cy-3&&2000+a<=cy&&b<=12&&+m[3]>=1&&+m[3]<=31)return{d:(2000+a)+'-'+pad(b)+'-'+pad(+m[3])};
 if(a>12){d=a;mo=b}else if(b>12){mo=a;d=b}else{mo=a;d=b;amb=a!==b}
 if(mo<1||mo>12||d<1||d>31)return null;return{d:y+'-'+pad(mo)+'-'+pad(d),amb}}
 return null}
@@ -173,71 +176,88 @@ if(!/[A-Za-z]{3}|^[A-Za-z]{1,2}\s?&\s?[A-Za-z]{1,2}\b/.test(s))continue;
 return nice(cleanName(s.split(/\s+-\s+/)[0].replace(/^\d+\s+/,'').replace(/\s+#?\d+$/,'')))}
 return ''}
 function knownMerchant(text){const T=String(text).toLowerCase();let bi=1e9,bm='';[...new Set(((typeof D!=='undefined'&&D&&D.tx)||[]).filter(t=>!t.smp).map(t=>t.merchant))].forEach(m=>{if(!m||m.length<4)return;const i=T.indexOf(m.toLowerCase());if(i>=0&&i<bi){bi=i;bm=m}});return bm}
-const CHAINS=['Shoppers','Costco','Walmart','Real Canadian Superstore','Safeway','Sobeys','Save-On-Foods','No Frills','Co-op','Tim Hortons','McDonald\'s','London Drugs','Canadian Tire','Petro-Canada','Shell','Esso','Dollarama','Winners','Home Depot','Best Buy','Staples','Rexall','Loblaws','IGA','Starbucks','Subway','Wendy\'s','A&W'];
+const CHAINS=['Shoppers','Costco','Walmart','Real Canadian Superstore','Safeway','Sobeys','Save-On-Foods','No Frills','Co-op','Tim Hortons','McDonald\'s','London Drugs','Canadian Tire','Petro-Canada','Shell','Esso','Dollarama','Winners','Home Depot','Best Buy','Staples','Rexall','Loblaws','IGA','Starbucks','Subway','Wendy\'s','A&W','Five Guys','Dairy Queen','Popeyes','Domino\'s','Pizza Hut','KFC','Sport Chek','Indigo','Michaels'];
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 // a store name misread by a letter or two ("SHOFFERS" → Shoppers); first 5 lines, names of 5+ letters
 function fuzzyMerchant(L){const saved=[...new Set(((typeof D!=='undefined'&&D&&D.tx)||[]).filter(t=>!t.smp&&t.merchant).map(t=>t.merchant))];const names=[...saved,...CHAINS.filter(c=>!saved.some(s=>s.toLowerCase()===c.toLowerCase()))];
 for(const s of L.slice(0,5)){const w=s.toLowerCase().replace(/0/g,'o').replace(/[1|]/g,'l').replace(/5/g,'s').replace(/[^a-z&' -]/g,' ').replace(/\s+/g,' ').trim(),W=w.split(' ');if(w.length<5)continue;let best=null,bd=9;
 for(const n of names){const k=n.toLowerCase().replace(/[^a-z&' -]/g,' ').replace(/\s+/g,' ').trim();if(k.length<5)continue;const nk=k.split(' ').length,lim=k.length<6?0:Math.floor(k.length/4);
-for(const c of [W.slice(0,nk).join(' '),W[0]]){const dd=c===W[0]&&nk>1?(lev(c,k.split(' ')[0])===0&&k.split(' ')[0].length>=6?0:9):lev(c,k);if(dd<=lim&&dd<bd){bd=dd;best=n}}}
+for(const c of [W.slice(0,nk).join(' '),W[0]]){const dd=c===W[0]&&nk>1?(lev(c,k.split(' ')[0])===0&&k.split(' ')[0].length>=6?0:9):lev(c,k);if(dd<=lim&&(dd<bd||(dd===bd&&n.length>best.length&&!(c===W[0]&&nk>1)))){bd=dd;best=n}}}
 if(best)return best}return ''}
+function chainAny(text){const T=String(text).toLowerCase().replace(/[^a-z]/g,'');let bi=1e9,bm='';[...new Set([...((typeof D!=='undefined'&&D&&D.tx)||[]).filter(t=>!t.smp&&t.merchant).map(t=>t.merchant),...CHAINS])].forEach(c=>{const k=c.toLowerCase().replace(/[^a-z]/g,'');if(k.length<6)return;const i=T.indexOf(k);if(i>=0&&i<bi){bi=i;bm=c}});return bm}
 function parseReceipt(text,rate){
 rate=rate||5;
-const L=String(text).split(/\r?\n/).map(s=>s.replace(/^[\s|{}~]+|[\s|{}~]+$/g,'').replace(/\s~+\s/g,' ').replace(/\bT[0O]TAL\b/gi,'TOTAL').replace(/\bSUB\s?T[0O]TAL\b/gi,'SUBTOTAL').trim()).filter(Boolean);
-const o={merchant:knownMerchant(text)||fuzzyMerchant(L)||merchantOf(L),date:'',time:'',items:[],subtotal:null,tax:null,total:null,saved:0,mode:'none',taxFixed:null,flags:[]};
+const L=String(text).split(/\r?\n/).map(s=>{s=s.replace(/§\s*(?=\d)/g,'$').replace(/^[\s|{}~]+|[\s|{}~]+$/g,'');for(let k=0;k<2;k++)s=s.replace(/(\d[.,]\d{2}(?:\s[A-Z]{1,3})?)\s{3,}\S{1,2}$/,'$1').replace(/\s{2,}[^\w\s$().-]{1,2}$/,'').replace(/\s{3,}[a-z]$/,'').replace(/^[^\w\s$(*+\-"“'<]{1,2}\s+/,'').replace(/^[a-z]\s+(?=[A-Z(*])/,'').replace(/^[\s|{}~]+|[\s|{}~]+$/g,'');return s}).map(s=>s.replace(/\s~+\s/g,' ').replace(/\b(?:6ST|G5T|65T|GS1|G51|6S1)\b/g,'GST').replace(/\b(?:[T7][O0Q]|[O0])[T1]A[L1I]\b/gi,'TOTAL').replace(/\bSUB\s?T[0O]TAL\b/gi,'SUBTOTAL').trim()).filter(Boolean);
+const o={merchant:knownMerchant(text)||fuzzyMerchant(L)||chainAny(text)||merchantOf(L),date:'',time:'',items:[],subtotal:null,tax:null,total:null,saved:0,mode:'none',taxFixed:null,flags:[]};
 const letters=new Set();L.forEach(s=>{for(const m of s.matchAll(/\b([A-Z])\s*[-=]\s*(?:GST|PST|HST)\b/g))letters.add(m[1])});
 const gstLine=L.some(x=>/\b(gst|hst)\b/i.test(x)&&!/included/i.test(x)&&amtOf(x));
 const qtyCol=L.some(s=>/(^|\s)(qty|#)(\s|$).*(price|amount|total)/i.test(s));
-const NOT=/master\s*ca|credit\s*card|debit\s*card|\b(card|purchase|change|tender|interac|master\s*card|mastercard|visa|amex|cash|gift card|due|balance|take-?out|approved|rcpt|auth|ref|term|invoice|member|saved|savings|fee total)\b/i;
-const SKIPN=/sku|lot number|\[|terminal|employee|member|completed|order|received|^[\W\d]+$/i;
+const NOT=/master\s*ca|credit\s*card|debit\s*card|\b(card|purchase|change|tender|interac|master\s*card|mastercard|visa|amex|cash|gift card|due|balance|take-?out|approved|rcpt|auth|ref|term|invoice|member|saved|savings|fee total|honey|ct money|loyalty|points|acct|account|redeem\w*)\b/i;
+const SKIPN=/sku|lot\s*\w*ber\b|\[|terminal|employee|member|completed|order|received|^[\W\d]+$/i;
 const hdrI=L.findIndex(x=>/^(items?|products?|description|qty\s+item)\b/i.test(x)||/#\s*price|qty\s+price|price\s+amount/i.test(x)),subI=L.findIndex(x=>/sub\s*total|^\W*total\b|fee\s+total/i.test(x));
 const candName=hdrI>=0&&subI>hdrI?L.slice(hdrI+1,subI).filter(x=>!amtOf(x)&&/[A-Za-z]{2}/.test(x)&&!/^#|^(items?|price|qty)\b|price$/i.test(x)&&!SKIPN.test(x)).join(' ').replace(/[|¢~:;,_]+/g,' ').replace(/\s{2,}/g,' ').trim().slice(0,90):'';
-let pendL='',prevS='',totLine=false,last=null,lastItem=false,pend='',reg=0,savedTotal=null,savedAlt=null,taxIncl=false,taxTotal=null,taxSum=0,taxSeen=false,pay=null,disc=0;
+let pendI=-9,depMiss=-1,pendL='',prevS='',totLine=false,last=null,lastItem=false,pend='',reg=0,savedTotal=null,savedAlt=null,taxIncl=false,taxTotal=null,taxSum=0,taxSeen=false,pay=null,disc=0;
 const open=r=>(r.match(/\(/g)||[]).length>(r.match(/\)/g)||[]).length;
-for(const s of L){
+const MOD=/^(add|no|extra|xtra|sub|with|without|side|light|less|more|easy)\b:?\s/i,ADDR=/,\s*(AB|BC|SK|MB|ON|QC|NS|NB|PE|NL|YT|NT|NU)\b|\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/;
+for(let li=0;li<L.length;li++){const s=L[li];
 const wasPrev=prevS;prevS=s;
 const a=amtOf(s);
 if(!a){
 if(/\d+(?:\.\d+)?\s*(kg|lb)\s*@/i.test(s)){const nm=s.replace(/\s*[\d.]+\s*(kg|lb)\s*@.*$/i,'').trim();if(/[A-Za-z]{3}/.test(nm)){pend=nm;pendL=s}continue}
 const m=s.match(/^(\d+)\s*x\s*\$?(\d+\.\d{2})\s*each/i);
-if(m){last={raw:cleanName(pend)||'Item',code:'',qty:+m[1],amt:R2(m[1]*m[2]),taxed:false,saved:0};o.items.push(last);lastItem=false;continue}
+if(m){const ok=pend&&li-pendI<=4&&!ADDR.test(pend);last={raw:ok?cleanName(pend):'Item',code:'',qty:+m[1],amt:R2(m[1]*m[2]),taxed:false,saved:0,needName:!ok};o.items.push(last);lastItem=false;continue}
+if(/^dep[o0]s|^env|eco\s*fee/i.test(s)&&last&&!last.discount)depMiss=o.items.length-1;
+if(MOD.test(s)&&pend){pendL=s;continue}
+if(last&&last.needName&&!o.subtotal&&/[A-Za-z]{3}/.test(s)&&!SKIPN.test(s)&&!/price|sav/i.test(s)){last.raw=cleanName(s);delete last.needName;continue}
 if(last&&!last.discount&&open(last.raw)&&/[A-Za-z]/.test(s)){last.raw=cleanName(last.raw+' '+s);continue}
-if(/[A-Za-z]{3}/.test(s)&&!SKIPN.test(s)){pend=s;pendL=s}
+if(/[A-Za-z]{3}/.test(s)&&!SKIPN.test(s)){pend=s;pendL=s;pendI=li}
 lastItem=false;continue}
 let lab=a.head.replace(/^[^A-Za-z0-9$-]+/,'').replace(/([A-Za-z])[\]|!]/g,'$1l').replace(/[\]|!]([A-Za-z])/g,'l$1');
 if(/total\s+savings|total\s+saved/i.test(lab)){savedTotal=a.amt;lastItem=false;continue}
 if(/discounts?\s*&\s*specials/i.test(lab)){savedAlt=a.amt;lastItem=false;continue}
 if(/^you\s+saved/i.test(lab)){if(lastItem&&last){last.saved=R2((last.saved||0)+a.amt)}else if(savedTotal==null)savedTotal=a.amt;lastItem=false;continue}
-if(/^regular\s+price/i.test(lab)){reg=a.amt;continue}
-if(/^our\s+price/i.test(lab)){if(reg&&last&&reg>a.amt){last.reg=reg;last.saved=R2(reg-a.amt)}reg=0;continue}
+if(/^(regular|reg\.?|\w{0,3}ular)\s+price/i.test(lab)){reg=a.amt;continue}
+if(!a.neg&&/[nm]b[eo]r\s+sav/i.test(lab)){if(last&&!last.saved)last.saved=a.amt;continue}
+if(/^(our|sale|\w{0,3}[nm]b[eo]r)\s+price/i.test(lab)){if(reg&&last&&reg>a.amt){last.reg=reg;last.saved=R2(reg-a.amt)}reg=0;continue}
 if(/sub\s*total/i.test(lab)){o.subtotal=a.amt;lastItem=false;continue}
-if(/^\W*(\d+(?:\.\d+)?\s*%\s*)?(total\s+)?(gst|pst|hst|tax)\b/i.test(lab)&&!/#/.test(lab)){
+if(/^\W*([A-Z]\s*[=-]\s*)?(\d+(?:\.\d+)?\s*%\s*)?(total\s+)?(gst|pst|hst|tax)\b/i.test(lab)&&!/#/.test(lab)){
 if(/total\s+tax/i.test(lab))taxTotal=a.amt;
 else if(/included/i.test(lab)){taxIncl=true;taxTotal=a.amt}
 else{taxSum+=a.amt;taxSeen=true}
 lastItem=false;continue}
-if(/\btotal\b/i.test(lab)&&!/fee\s+total|number|items|saved|savings/i.test(lab)){if(o.total==null){o.total=a.amt;totLine=true}lastItem=false;continue}
+if((/\btotal\b/i.test(lab)&&!/fee\s+total|number|items|saved|savings|\bdue\b|points/i.test(lab))||(/^\d+\s+ite[mn]s?\b/i.test(lab)&&o.items.length)){if(o.total==null){o.total=a.amt;totLine=true}lastItem=false;continue}
 if(/^(amt|ant|amount|payment|paid|debit|credit\s*card|credit|tender)\b/i.test(lab)){if(pay==null)pay=a.amt;lastItem=false;continue}
-if(a.neg&&(/discount|coupon|promo|employee|saving|instant|\bTPD\b|\bdisc\b|markdown|rebate/i.test(lab)||!/[A-Za-z]{3}/.test(lab.replace(/\bTPD\b/,'')))){last={raw:/[A-Za-z]{3}/.test(lab.replace(/^[\d\s\/]+|\bTPD\b/g,''))?cleanName(lab.replace(/^[\d\s\/]+/,'')):'Discount',code:'',qty:1,amt:-a.amt,taxed:false,saved:0,discount:true};o.items.push(last);disc+=a.amt;lastItem=false;continue}
+if(/honey|ct money|points|loyalty/i.test(lab)){lastItem=false;continue}
+if(a.neg&&pend&&pendL===wasPrev&&/^[A-Za-z ]{1,12}$/.test(lab)&&/reward|discount|coupon|promo/i.test(pend))lab=pend+' '+lab;
+if(a.neg&&(/discount|coupon|promo|employee|saving|reward|instant|\bTPD\b|\bdisc\b|markdown|rebate/i.test(lab)||!/[A-Za-z]{3}/.test(lab.replace(/\bTPD\b/,'')))){last={raw:/[A-Za-z]{3}/.test(lab.replace(/^[\d\s\/]+|\bTPD\b/g,''))?cleanName(lab.replace(/^[\d\s\/]+/,'')):'Discount',code:'',qty:1,amt:-a.amt,taxed:false,saved:0,discount:true};o.items.push(last);disc+=a.amt;lastItem=false;continue}
 if(/^env|^dep[o0n]?s|eco\s*fee|bottle/i.test(lab.replace(/^([A-Z]\s+)?\d{3,}\s+/,''))&&last&&!last.discount){last.amt=R2(last.amt+a.amt);lastItem=true;continue}
 if(!/[A-Za-z]{2}/.test(lab)&&pend&&pendL===wasPrev&&L.indexOf(wasPrev)>0&&!NOT.test(pend)&&!/\d{3}[-. )]+\d{3}[-. ]\d{4}|\b(st|ave|rd|blvd|dr)\b\.?\s*(nw|ne|sw|se)?$/i.test(pend)&&!amtOf(pend)){lab=pend;pend='';pendL=''}
 if(NOT.test(lab)||!/[A-Za-z]{2}/.test(lab)||(totLine&&o.items.length)){lastItem=false;continue}
-let name=lab.replace(/^[A-Z*]\s+(?=\d{4,}\s)/,''),qty=1,code='',m;
-if(m=name.match(/^(\d{3,8})\s+(?=\S)/)){code=m[1];name=name.slice(m[0].length)}
+let name=lab.replace(/^[A-Z*]\s+(?=\d{4,}\s)/,'').replace(/^[*+]+\s*/,'').replace(/(?:\*+["']?|\+\+)$/,'').replace(/\s*<[A-Z]{1,2}>/g,''),qty=1,code='',m;
+if(m=name.match(/^(\d+)\s*x\s+(?=[A-Za-z])/i)){qty=+m[1];name=name.slice(m[0].length)}else name=name.replace(/^x\s+(?=[A-Z])/,'');
+if(m=name.match(/^(\d{3,14})\s+(?=\S)/)){code=m[1];name=name.slice(m[0].length)}
 else if(m=name.match(/^(\d{1,2})\s+(?=[A-Za-z])/)){qty=+m[1];name=name.slice(m[0].length)}
 if(m=name.match(/\s+(\d+(?:\.\d+)?)\s+\d{1,6}\.\d{2}$/)){qty=+m[1];name=name.slice(0,m.index)}
 else if(qtyCol&&(m=name.match(/\s+(\d{1,2})$/))){qty=+m[1];name=name.slice(0,m.index)}
 if(m=name.match(/\s*(\d+(?:\.\d+)?)?\s*@\s*\$?\d+\.\d{2,3}(?:\s*\/\s*\w+)?(?:\s+ea(ch)?)?$/i)){if(m[1]&&qty===1)qty=+m[1];name=name.slice(0,m.index)}
-let tg=false;if(m=name.match(/\s+\$?(\d{1,6}\.\d{2})(?:\s+([A-Z]{1,3}))?$/)){const u=+m[1],q=Math.round(a.amt/u);if(u>0&&q>=1&&Math.abs(q*u-a.amt)<0.011){if(qty===1)qty=q;if(m[2]&&([...m[2]].some(c=>letters.has(c))||/^[GH]/.test(m[2])&&gstLine))tg=true;name=name.slice(0,m.index)}}
-if(m=name.match(/\s+([GH]?)P?MRJ$/)){tg=!!m[1];name=name.slice(0,m.index)}
+let tg=false;if(m=name.match(/\s+\$?(\d{1,6}\.\d{2})((?:\s+[A-Z]{1,3}){0,2})$/)){const u=+m[1],q=Math.round(a.amt/u);if(u>0&&q>=1&&Math.abs(q*u-a.amt)<0.011){if(qty===1)qty=q;if(m[2]&&(m[2]=m[2].replace(/\s+/g,''))&&([...m[2]].some(c=>letters.has(c))||/^[GH]/.test(m[2])&&gstLine))tg=true;name=name.slice(0,m.index)}}
+if(m=name.match(/\s+([GH]?)(?:P?MRJ|MJ|RJ)$/)){tg=!!m[1];name=name.slice(0,m.index)}
 if(!code&&(m=name.match(/\s+(\d{4,13})$/))&&/[A-Za-z]{2}/.test(name.slice(0,m.index))){code=m[1];name=name.slice(0,m.index)}
 last={raw:cleanName(name),code,qty,amt:a.neg?-a.amt:a.amt,taxed:tg||[...a.flag].some(c=>letters.has(c)),saved:0};
 o.items.push(last);lastItem=true}
+o.items=o.items.filter(i=>i.amt!==0||!/discount|coupon|honey|reward/i.test(i.raw));o.items.forEach(i=>delete i.needName);
+// a misread subtotal line read as an item: the last item equals all the others and the total minus tax
+{const n=o.items.length,tx0=taxTotal!=null?taxTotal:(taxSeen?R2(taxSum):null);if(o.subtotal==null&&n>=2&&o.total!=null&&tx0!=null){const lst=o.items[n-1],rest=R2(o.items.slice(0,-1).reduce((x,i)=>x+i.amt,0));if(!lst.code&&Math.abs(lst.amt-rest)<0.011&&Math.abs(R2(o.total-tx0)-rest)<0.011){o.items.pop();o.subtotal=rest}}}
+// a deposit or eco fee line with no readable price: add the small gap to the item above it
+if(depMiss>=0&&o.subtotal!=null){const gap=R2(o.subtotal-o.items.reduce((x,i)=>x+i.amt,0));if(gap>0&&gap<=3&&o.items[depMiss]){const it=o.items[depMiss];it.amt=R2(it.amt+gap);o.flags.push('A deposit or fee price wasn’t readable, so '+money(gap)+' was added to “'+it.raw+'”. Check it.')}}
+// total misread but the payment matches subtotal + tax
+{const tx0=taxTotal!=null?taxTotal:(taxSeen?R2(taxSum):null);if(o.total!=null&&o.subtotal!=null&&tx0!=null&&!taxIncl&&pay!=null&&Math.abs(R2(o.subtotal+tx0)-o.total)>0.011&&Math.abs(R2(o.subtotal+tx0)-pay)<0.011){o.flags.push('The total read as '+money(o.total)+' but the payment was '+money(pay)+', which matches subtotal + tax. Check it.');o.total=pay}}
+if(/\brefund\b/i.test(text))o.flags.push('This looks like a refund receipt. Check the items and amounts.');
 // fuel
 const fu={};for(const s of L){let m;
 if(fu.l==null&&(m=s.match(/\b(?:ltrs?|litres?|liters?|volume|vol)\b\.?\s*[:=]?\s*(\d+(?:\.\d+)?)/i)))fu.l=+m[1];
 if(fu.p==null&&(m=s.match(/(?:price\s*\/\s*l(?:tr|itre|iter)?|\$\s*\/\s*l\b|per\s+l(?:itre|iter)?)\s*[:=]?\s*\$?\s*(\d+\.\d{2,3})/i)))fu.p=+m[1];
-if(fu.g==null&&(m=s.match(/^(?:grade|product)\s*[:=]\s*(.+)$/i)))fu.g=m[1].trim()}
+if(fu.g==null&&(m=s.match(/^(?:grade|product)\s*[:=]\s*(.+)$/i)))fu.g=m[1].replace(/[^\w\s+-]/g,'').trim()}
 if(fu.l||fu.p){o.fuel={l:fu.l||0,ppl:fu.p||0,grade:fu.g?nice(fu.g):''};o.items.forEach(i=>{if(/fuel|gas\b|unleaded|diesel|pump|premium|regular/i.test(i.raw))i.raw='Fuel'+(o.fuel.grade?' ('+o.fuel.grade+')':'')})}
 // date and time
 let dl=null;for(const s of L){const d=dateOf(s);if(d){o.date=d.d;o.dateAmbiguous=!!d.amb;o.dateFix=!!d.fix;dl=s;break}}
@@ -262,7 +282,7 @@ const taxedSum=R2(o.items.reduce((x,i)=>x+(i.taxed?i.amt:0),0));
 if(tax==null||Math.abs(tax)<0.005)o.mode='none';
 else if(forceAll)o.mode='all';
 else if(o.items.some(i=>i.taxed)&&Math.abs(taxedSum*rate/100-tax)<=0.02)o.mode=o.items.every(i=>i.taxed)?'all':'items';
-else if(Math.abs(sum*rate/100-tax)>0.02&&(()=>{const P=o.items.map((i,k)=>[k,i.amt]).filter(x=>x[1]>0),n=P.length;if(n<2||n>16)return false;const hit=[];for(let b=1;b<(1<<n)-1&&hit.length<2;b++){let t=0;for(let k=0;k<n;k++)if(b>>k&1)t+=P[k][1];if(Math.abs(Math.round(t*rate)/100-tax)<0.006)hit.push(b)}if(hit.length!==1)return false;o.items.forEach(i=>i.taxed=false);for(let k=0;k<n;k++)if(hit[0]>>k&1)o.items[P[k][0]].taxed=true;o.mode='items';o.flags.push('Only some items seem to have tax ('+o.items.filter(i=>i.taxed).map(i=>i.raw).join(', ')+'). Check the ticked items.');return true})()){}
+else if(Math.abs(sum*rate/100-tax)>0.02&&(()=>{const P=[];o.items.forEach((i,k)=>{if(i.amt>0)P.push([k,i.amt,[k]]);else if(i.amt<0&&P.length&&P[P.length-1][2].at(-1)===k-1){const g=P[P.length-1];g[1]=R2(g[1]+i.amt);g[2].push(k)}});const n=P.length;if(n<2||n>16)return false;const hit=[];for(let b=1;b<(1<<n)-1&&hit.length<2;b++){let t=0;for(let k=0;k<n;k++)if(b>>k&1)t+=P[k][1];if(Math.abs(Math.round(t*rate)/100-tax)<0.006)hit.push(b)}if(hit.length!==1)return false;o.items.forEach(i=>i.taxed=false);for(let k=0;k<n;k++)if(hit[0]>>k&1)P[k][2].forEach(j=>o.items[j].taxed=true);o.mode='items';o.flags.push('Only some items seem to have tax ('+o.items.filter(i=>i.taxed).map(i=>i.raw).join(', ')+'). Check the ticked items.');return true})()){}
 else{o.mode='all';if(Math.abs(sum*rate/100-tax)>0.02)o.flags.push('The tax on the receipt ('+money(tax)+') isn’t '+rate+'% of the items. Check which items were taxed.')}
 if(o.mode!=='none'){o.taxFixed=tax;if(o.mode==='all')o.items.forEach(i=>i.taxed=true)}
 o.tax=tax;
