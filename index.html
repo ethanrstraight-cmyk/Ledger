@@ -1600,6 +1600,34 @@ const diff=Math.round((pre-it.reduce((a,i)=>a+i.amt,0))*100)/100;if(!it.length)i
 const t={id:uid(),u:Date.now(),date,time:'',merchant:store||cr||'Purchase',items:it,mode:tf?(nt?'items':'all'):'none',rate:D.rate,taxFixed:tf?tax:null,manual:0,note:rest.filter(l=>!/^(to check|fix in app)\b/i.test(l)).join('\n'),chk:rest.filter(l=>/^(to check|fix in app)\b/i.test(l)).map(l=>l.replace(/^(to check|fix in app)\s*:?\s*/i,'')).join(' · ')||undefined,chkg:rest.some(l=>/^fix in app\b/i.test(l))?'app':undefined,saved:f>0?Math.round(f*100)/100:0,fuel:fuel&&fuel.l?fuel:null,src:'sheet'};if(pay)t.pay=pay;
 const k=date+'|'+cents(t);t.sk=k;n++;const s=seen[k]=(seen[k]||0)+1;if(s<=(D.sheet[k]||0)){plan.skip++;return}if(have[k]){have[k]--;plan.dup++}plan.add.push(t)});
 if(n)plan.per.push({name:sh.name,n,yr,assumed:!ym})});return plan}
+/* ---------- bank link file ----------
+   A one-time .json made outside the app from a bank statement: {ledgerLink:1, acct:{name,t,start:[date,bal],hist:[[date,endOfDayBalance]]},
+   link:[{date,merchant,total,note?}] purchases already in the app to mark as paid from that account (matched by date, store and total),
+   add:[{id,date,merchant,total,chk?|cat,name}] bank-only purchases (skipped when a purchase with that total is already within 5 days before / 1 after),
+   inc:[{id,date,k,from,amt,note}] income, mv:[{id,date,to:'cibc'|'ws',amt,note}] money moves}. Ids make it safe to open twice. */
+function linkOpen(){pickFile(async f=>{let L;try{L=JSON.parse(await f.text())}catch(e){return toast('That isn’t a bank link file')}if(!L||L.ledgerLink!==1)return toast('That isn’t a bank link file');linkApply(L)})}
+function linkApply(L){const now=Date.now(),R={link:0,linkMiss:0,linkPaid:0,add:0,addLinked:0,inc:0,mv:0,mvMiss:0};D.acc=D.acc||{a:[],mv:[]};D.acc.a=D.acc.a||[];D.acc.mv=D.acc.mv||[];D.inc=D.inc||[];
+const A=L.acct,nm=A.name.toLowerCase();let a=D.acc.a.find(x=>!x.off&&accNames(x).includes(nm));const last=A.hist[A.hist.length-1];
+if(!a){a={id:uid(),name:A.name,t:A.t||'chq',pay:'',sp:true,bal:last[1],bd:last[0],bt:Date.parse(last[0]+'T23:59:59'),hist:[],u:now};D.acc.a.push(a);R.newAcc=1}
+const H={};(a.hist||[]).forEach(h=>H[h[0]]=h[1]);const sd=mAddD(A.start[0],-1);if(!(sd in H))H[sd]=A.start[1];A.hist.forEach(h=>{if(!(h[0] in H))H[h[0]]=h[1]});a.hist=Object.entries(H).sort((x,y)=>x[0].localeCompare(y[0]));
+let reb=!a.bd||a.bd<last[0]||!!R.newAcc;if(reb){a.bal=last[1];a.bd=last[0]}a.u=now;const pn=a.name,used=new Set();
+const cn=x=>Math.round(x*100),hasPay=t=>payParts(t).length>0;
+(L.link||[]).forEach(l=>{const t=D.tx.find(t=>!used.has(t.id)&&t.date===l.date&&cn(calc(t).total)===cn(l.total)&&String(t.merchant).trim().toLowerCase()===String(l.merchant).trim().toLowerCase());if(!t){R.linkMiss++;return}used.add(t.id);
+if(hasPay(t)){if(!payHas(t,accNames(a)))R.linkPaid++;return}t.pay=pn;if(l.note&&!String(t.note||'').includes(l.note))t.note=(t.note?t.note+'\n':'')+l.note;t.u=now;R.link++});
+(L.add||[]).forEach(x=>{if(D.tx.some(t=>t.id===x.id)||D.del[x.id])return;const lo=mAddD(x.date,-5),hi=mAddD(x.date,1);
+const o=D.tx.find(t=>!used.has(t.id)&&t.date>=lo&&t.date<=hi&&cn(calc(t).total)===cn(x.total)&&(!hasPay(t)||payHas(t,accNames(a))));
+if(o){used.add(o.id);if(!hasPay(o)){o.pay=pn;o.u=now}R.addLinked++;return}
+const it={name:x.name||'Unknown',qty:1,amt:x.total,cat:x.cat||'Other',taxed:false},t={id:x.id,u:now,date:x.date,time:'',merchant:x.merchant,items:[it],mode:'none',rate:D.rate,taxFixed:null,manual:0,note:'',saved:0,fuel:null,pay:pn};
+if(x.chk){t.chk=x.chk;t.chkg='app'}D.tx.push(t);used.add(t.id);R.add++});
+(L.inc||[]).forEach(x=>{if(D.inc.some(y=>y.id===x.id)||D.del[x.id])return;D.inc.push({id:x.id,date:x.date,k:x.k,from:x.from,amt:x.amt,acct:a.id,note:x.note||'',u:now});R.inc++});
+const find=k=>D.acc.a.find(y=>!y.off&&y.id!==a.id&&(k==='cibc'?/cibc/i.test(y.name+' '+(y.pay||'')):/(^|\W)ws(\W|$)|wealth/i.test(y.name+' '+(y.pay||''))));
+(L.mv||[]).forEach(x=>{if(D.acc.mv.some(y=>y.id===x.id)||D.del[x.id])return;const to=find(x.to);if(!to){R.mvMiss++;return}D.acc.mv.push({id:x.id,u:now,date:x.date,from:a.id,to:to.id,amt:x.amt,note:x.note||''});R.mv++});
+if(reb)a.bt=Date.now()+1;save();draw();const ln=(n,w)=>n?`<div class="row sp"><span>${w}</span><b>${n}</b></div>`:'';
+modal(`<h3>Bank statement linked</h3><small class="muted">${esc(L.from||'')} to ${esc(L.to||'')} · account ${esc(a.name)}${R.newAcc?' (new, in Net Worth)':''}. Balances from the statement are saved for every day, so the balance after each purchase matches the bank.</small><hr>
+${ln(R.link,'Purchases marked as paid from '+esc(a.name))}${ln(R.add,'Bank-only purchases added (in To check → Fix in app)')}${ln(R.addLinked,'Bank purchases you’d already entered, now linked')}${ln(R.inc,'Income added')}${ln(R.mv,'Money moves added')}
+${ln(R.linkPaid,'Already had a different Paid with (left as is)')}${ln(R.linkMiss,'Not found any more (changed or deleted in the app)')}${R.mvMiss?`<div class="row sp"><span>Card or investment payments skipped: add your CIBC and WS accounts in Net Worth, then open the file again</span><b>${R.mvMiss}</b></div>`:''}
+<button class="pr" style="width:100%;margin-top:12px" onclick="closeM()">Done</button>`)}
+const mAddD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return ymd(x)};
 let SHEET=null,SHRAW=null;
 function sheetOpen(){pickFile(async f=>{busy('Reading spreadsheet…');let sh;try{sh=await readXlsx(await f.arrayBuffer())}catch(e){busy(null);return toast(/\.xlsx$/i.test(f.name)?'Couldn’t read that spreadsheet':'Choose the Excel (.xlsx) copy of your sheet')}
 SHRAW=sh;const P=SHEET=sheetPlan(sh);busy(null);if(!P.per.length)return toast('No purchases found. Dates go in column A and totals in column B.');
@@ -1611,7 +1639,7 @@ async function sheetGo(){if($('#shr')&&$('#shr').checked){const n=Date.now();D.t
 P.add.forEach(t=>{D.tx.push(t);D.sheet[t.sk]=(D.sheet[t.sk]||0)+1;(by[t.sk]=by[t.sk]||[]).push(t.id)});
 Object.values(by).forEach(L=>{for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)D.nodup[pairK(L[i],L[j])]=1});
 await save();closeM();view='list';draw();toast('Imported '+P.add.length+' purchase'+(P.add.length==1?'':'s'));if(dupPairs().length)dupShow(0)}
-const sheetSetH=()=>`<div class="card"><h3>Import from spreadsheet</h3><small class="muted">Brings in purchases from your spreadsheet saved as Excel (.xlsx). Column A date, B total paid, C category (Main > Sub, items in the cell’s note), D tax, E store, F amount saved, G paid with. Rows you’ve imported before are skipped, so you can import an updated copy any time.</small><button style="margin-top:8px;width:100%" onclick="sheetOpen()">Open spreadsheet</button></div>`;
+const sheetSetH=()=>`<div class="card"><h3>Import from spreadsheet</h3><small class="muted">Brings in purchases from your spreadsheet saved as Excel (.xlsx). Column A date, B total paid, C category (Main > Sub, items in the cell’s note), D tax, E store, F amount saved, G paid with. Rows you’ve imported before are skipped, so you can import an updated copy any time.</small><button style="margin-top:8px;width:100%" onclick="sheetOpen()">Open spreadsheet</button><button style="margin-top:8px;width:100%" onclick="linkOpen()">Open bank link file</button></div>`;
 
 /* ---------- settings ---------- */
 function setH(){return `<h1>Settings</h1>
