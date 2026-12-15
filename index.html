@@ -1032,7 +1032,7 @@ function incDel(){if(conf!=='in'+IN.id){conf='in'+IN.id;return incR()}D.inc=D.in
 
 /* ---------- paystub photo import ---------- */
 /* Income → "Import paystub photos": pick many photos, each is read by the receipt reader (tesseract) one after another in the background,
-   then shown one by one in the paycheque form (IN.ps) to fix and Save or Skip. Ones with the same date and amount as a saved income are skipped.
+   then shown one by one in the paycheque form (IN.ps) to fix and Save or Skip. Ones with the same date and amount as a saved paycheque that has paystub details are skipped; one matching a paycheque without details (e.g. from the bank link file) fills that one in (psMatch).
    D.psm={l:{labelKey:{k:'h'|'d'|'v'|'n'|'x',n:name,m?:vacation mode}}, e:{lineKey:employer}, o:{employerKey:'hr'|'rh'}} = remembered paystub labels
    (k: hours line, deduction, vacation pay, net pay, ignore), learned on save like item memory, synced in backups (combined like D.alias). */
 let PS=null;
@@ -1115,12 +1115,21 @@ const w=await ocrWorker();await w.setParameters({tessedit_pageseg_mode:'6'});let
 async function psNext(){if(!PS)return;const id=PS.id;
 while(PS&&PS.id===id&&PS.i<PS.n){const k=PS.i;PS.w=k;busy(`Reading paystub ${k+1} of ${PS.n}…`);const r=await PS.R[k];if(!PS||PS.id!==id)return;PS.w=-1;busy(null);
 if(!r||r.err){PS.bad++;toast(`Couldn’t read photo ${k+1}. The reader needs internet the first time.`);PS.i++;continue}
-const p=psParse(r.text);if(p.date&&p.amt&&(D.inc||[]).some(x=>x.date===p.date&&Math.abs(x.amt-p.amt)<.005)){PS.dup++;PS.i++;continue}
-return psShow(p,r,k)}
+const p=psParse(r.text);if(p.date&&p.amt&&(D.inc||[]).some(x=>x.ph&&x.date===p.date&&Math.abs(x.amt-p.amt)<.005)){PS.dup++;PS.i++;continue}
+return psShow(p,r,k,psMatch(p))}
 if(PS&&PS.id===id)psEnd()}
-function psShow(p,r,k){const last=(D.inc||[]).filter(x=>x.ph&&(!p.from||x.from===p.from)).sort((a,b)=>a.date.localeCompare(b.date)).pop()||(D.inc||[]).filter(x=>x.ph).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+/* a paycheque already in income without paystub details (from the bank link file or typed in): the paystub fills it in instead of adding another.
+   Same amount within 2 days before to 4 days after the pay date, else (amount misread or missing) the closest one of the right size in that window */
+function psMatch(p){if(!p.date)return null;const dd=x=>(new Date(x.date)-new Date(p.date))/864e5,C=(D.inc||[]).filter(x=>!x.ph&&(x.k==='pay'||x.k==='oth')&&dd(x)>=-2&&dd(x)<=4&&!(PS&&PS.used&&PS.used[x.id]));
+const by=(a,b)=>Math.abs(dd(a))-Math.abs(dd(b));let m=p.amt&&C.filter(x=>Math.abs(x.amt-p.amt)<.005).sort(by)[0];
+if(!m&&p.amt)m=C.filter(x=>Math.abs(x.amt-p.amt)<=Math.max(2,p.amt*.03)).sort((a,b)=>Math.abs(a.amt-p.amt)-Math.abs(b.amt-p.amt))[0];
+if(!m&&!p.amt){const c=C.filter(x=>x.k==='pay');if(c.length===1)m=c[0]}return m||null}
+function psShow(p,r,k,m){const last=(D.inc||[]).filter(x=>x.ph&&(!p.from||x.from===p.from)).sort((a,b)=>a.date.localeCompare(b.date)).pop()||(D.inc||[]).filter(x=>x.ph).sort((a,b)=>a.date.localeCompare(b.date)).pop();
 IN={k:'pay',date:p.date||ymd(new Date()),from:p.from,amt:p.amt,acct:((D.acc.a||[]).find(a=>a.t==='chq'&&!a.off)||{}).id||'',note:''};incPh(last);const mn=mainAcc();if(mn&&!(last&&last.acct))IN.acct=mn.id;
-if(p.hrs.length)IN.ph.hrs=p.hrs;if(p.ded.length)IN.ph.ded=p.ded;IN.ph.vp=p.vp||{a:'',m:IN.ph.vp.m};IN.man=!!p.amt;IN.ps={k,url:r.url,flags:p.flags,L:p.L,ek:p.ek,vr:p.vp&&p.vp._r};conf='';modal('<div id="inm"></div>');incR()}
+if(p.hrs.length)IN.ph.hrs=p.hrs;if(p.ded.length)IN.ph.ded=p.ded;IN.ph.vp=p.vp||{a:'',m:IN.ph.vp.m};IN.man=!!p.amt;IN.ps={k,url:r.url,flags:p.flags,L:p.L,ek:p.ek,vr:p.vp&&p.vp._r};
+if(m){const ps=IN.ps,ph=IN.ph,f=IN.from;IN=JSON.parse(JSON.stringify(m));IN.k='pay';IN.ph=ph;IN.ps=ps;IN.from=f||m.from;IN.man=true;PS.used=PS.used||{};PS.used[m.id]=1;
+ps.flags=[`This paystub fills in the paycheque already in your income on ${MDs(m.date)} (${mny(m.amt)}), so it isn’t added twice. The date, amount and account are kept from it.`].concat(p.amt&&Math.abs(p.amt-m.amt)>.004?[`The paystub was read as ${mny(p.amt)} take-home, but the saved paycheque is ${mny(m.amt)}. The saved amount is kept.`]:[],p.date&&p.date!==m.date?[`The paystub’s pay date is ${MDs(p.date)}; the saved date ${MDs(m.date)} is kept.`]:[],ps.flags.filter(f=>!/^Check the date|^Couldn’t find the amount/.test(f)))}
+conf='';modal('<div id="inm"></div>');incR()}
 function psSkip(){if(!PS)return;PS.sk++;PS.i++;IN=null;closeM();psNext()}
 function psEnd(quiet){if(!PS)return;const P=PS;PS=null;busy(null);OCRP=null;IN=null;closeM();P.R.forEach(q=>q&&q.then(r=>r&&r.url&&URL.revokeObjectURL(r.url)));if(quiet)return;
 view='inc';draw();toast([P.ok+' saved',P.sk&&P.sk+' skipped',P.dup&&P.dup+' already entered',P.bad&&P.bad+' unreadable'].filter(Boolean).join(' · '))}
