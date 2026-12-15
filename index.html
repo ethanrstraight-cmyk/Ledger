@@ -1377,7 +1377,7 @@ const mgKey={merchant:t=>(t.merchant||'').trim(),when:t=>t.date+' '+(t.time||'')
 const mgHas=(k,t)=>k==='when'?!!t.date:k==='items'?named(t)>0:!!mgKey[k](t);
 // items to keep: MG.it holds 'a0','b2'… (side + index); starts as all of one side
 const mgIt=()=>{if(!MG.it){const s=MG.ch.items||(named(MG.b)>named(MG.a)?'b':'a');MG.it=MG[s].items.map((i,k)=>((i.name||'').trim()||i.amt)?s+k:'').filter(Boolean)}return MG.it};
-function mgBuild(){const{a,b,ch}=MG,m=combine(a,b);for(const k in ch){const v=ch[k];if(k==='note'){if(v!=='both')m.note=((v==='a'?a:b).note||'').trim();continue}const s=v==='a'?a:b;
+function mgBuild(){const{a,b,ch}=MG,m=combine(a,b);for(const k in ch){const v=ch[k];if(k==='note'){m.note=v==='none'?'':v==='both'?[a.note,b.note].map(x=>(x||'').trim()).filter(Boolean).join('\n'):((v==='a'?a:b).note||'').trim();continue}const s=v==='a'?a:b;
 if(k==='merchant')m.merchant=s.merchant;else if(k==='when'){m.date=s.date;m.time=s.time||''}else if(k==='pay'){m.pay=s.pay;if(s.by)m.by=s.by;else delete m.by}
 else if(k==='img'){m.img=s.img;m.arc=cl(s.arc);m.th=s.th;if(!s.img)delete m.img;if(!s.arc){delete m.arc;delete m.th}}}
 const it=mgIt(),na=it.filter(x=>x[0]==='a').length,nb=it.length-na,base=nb>na?b:na>nb?a:(ch.items==='b'?b:a);['mode','rate','oth','taxFixed','manual'].forEach(f=>m[f]=cl(base[f]));
@@ -1395,8 +1395,8 @@ function mgvH(){if(!MG){view='list';return listH()}const{a,b,mode,i,n,ch}=MG,L=M
 const cell=(on,html,fn,cls)=>`<button class="mc${on?' on':''}${cls?' '+cls:''}" onclick="${fn}">${html}</button>`;
 const fld=k=>{if(!mgHas(k,a)&&!mgHas(k,b))return '';const va=mgHas(k,a)?mgKey[k](a):'',vb=mgHas(k,b)?mgKey[k](b):'';
 if(va===vb)return `<div class="lb">${MGF[k]}</div><div class="mc same">${mgFv[k](a)}<small>Same on both</small></div>`;
-const cur=k==='note'?(ch.note||'both'):(ch[k]||(mgKey[k](m)===va?'a':'b'));const one=(s,t)=>mgHas(k,t)?cell(cur===s||cur==='both',mgFv[k](t),`MG.ch['${k}']='${s}';mgRe()`):`<div class="mc na">none</div>`;
-return `<div class="lb">${MGF[k]}${k==='note'&&va&&vb?` <button class="lk sm" style="min-height:0;padding:0 6px" onclick="MG.ch.note='both';mgRe()">keep both</button>`:''}</div>${one('a',a)}${one('b',b)}`};
+const cur=k==='note'?(ch.note||'both'):(ch[k]||(mgKey[k](m)===va?'a':'b'));const one=(s,t)=>mgHas(k,t)?cell(cur===s||cur==='both',mgFv[k](t),k==='note'?`mgNote('${s}')`:`MG.ch['${k}']='${s}';mgRe()`):`<div class="mc na">none</div>`;
+return `<div class="lb">${MGF[k]}${k==='note'&&va&&vb?' <small>· tap to keep one or both; both are joined, older first</small>':''}</div>${one('a',a)}${one('b',b)}`};
 const ph=t=>t.img?`<img class="th" data-img="${esc(t.img)}">`:t.th?`<img class="th" src="${t.th}">`:'';
 const curI=ch.img||(m.img&&m.img===b.img||(!m.img&&m.arc&&b.arc&&!a.arc)?'b':'a');
 const photo=(a.img||a.th||b.img||b.th)?`<div class="lb">Photo <small>· tap a photo to keep it, hold to see it big</small></div>${['a','b'].map(s=>{const t=MG[s];return ph(t)?`<button class="mc ph${curI===s?' on':''}" onclick="MG.ch.img='${s}';mgRe()" oncontextmenu="event.preventDefault();${t.img?`bigImg('${esc(t.img)}')`:''}">${ph(t)}</button>`:`<div class="mc na">no photo</div>`}).join('')}`:'';
@@ -1409,6 +1409,7 @@ return `<h1 style="margin-bottom:2px">${head}</h1><p class="muted" style="margin
 <div class="mgv"><div class="mgh"><div><small>${esc(L[0])}</small><b>${money(calc(a).total)}</b></div><div><small>${esc(L[1])}</small><b>${money(calc(b).total)}</b></div></div>
 ${fld('merchant')}${fld('when')}${fld('pay')}${photo}<div class="lb">Items <small>· tap each one to keep or drop it</small></div>${rows}${fld('note')}</div>
 <div class="mgb"><div class="row sp" style="margin-bottom:8px"><span><b>Combined</b><br><small class="muted">${kept} item${kept==1?'':'s'} · ${esc(m.merchant||'')} · ${esc(MD(m.date))}</small></span><b style="font-size:20px">${money(calc(m).total)}</b></div>${bot}</div>`}
+function mgNote(s){const c=MG.ch.note||'both',on={a:c==='a'||c==='both',b:c==='b'||c==='both'};on[s]=!on[s];if(!mgHas('note',MG.a))on.a=false;if(!mgHas('note',MG.b))on.b=false;MG.ch.note=on.a&&on.b?'both':on.a?'a':on.b?'b':'none';mgRe()}
 function mgRe(){const s=$('#sc'),y=s.scrollTop;draw();s.scrollTop=y}
 function mgTick(k){const s=new Set(mgIt());s.has(k)?s.delete(k):s.add(k);MG.it=[...s].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:+x.slice(1)-+y.slice(1));mgRe()}
 // open the combined purchase in the normal form; Save finishes the merge
