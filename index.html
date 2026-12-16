@@ -1037,9 +1037,9 @@ function incDel(){if(conf!=='in'+IN.id){conf='in'+IN.id;return incR()}D.inc=D.in
    (k: hours line, deduction, vacation pay, net pay, ignore), learned on save like item memory, synced in backups (combined like D.alias). */
 let PS=null;
 const psKey=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const psNum=t=>{t=t.replace(/^(\d+),(\d{2})$/,'$1.$2');if(!/^[-(]?\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,4})?\)?-?$/.test(t))return null;const v=parseFloat(t.replace(/[^\d.]/g,''));return /^[-(]|-$/.test(t)?-v:v};
+const psNum=t=>{t=t.replace(/^(\d+),(\d{2})$/,'$1.$2').replace(/^([-(]?\$?\d{1,3})((?:\.\d{3})+)(\.\d{2}\)?-?)$/,(m,a,b,c)=>a+b.replace(/\./g,',')+c);if(!/^[-(]?\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,4})?\)?-?$/.test(t))return null;const v=parseFloat(t.replace(/[^\d.]/g,''));return /^[-(]|-$/.test(t)?-v:v};
 function psSegs(line){const S=[];let c=null;line.replace(/\b\d+\s+of\s+\d+\b/gi,' ').replace(/[“”"‘’«»]/g,'').replace(/(\d)[,;:](?=\s|$)/g,'$1').replace(/(\d)\s+([.,]\d)/g,'$1$2').replace(/[|_]/g,' ').split(/\s+/).filter(Boolean).forEach(t=>{const v=psNum(t);if(v!=null){if(c){c.v.push(v);c.dc.push((t.split('.')[1]||'').replace(/\D/g,'').length)}return}if(!c||c.v.length){c={w:[],v:[],dc:[]};S.push(c)}c.w.push(t)});
-return S.filter(s=>s.v.length).map(s=>{/* "Overtime 1.5", "Stat Hol 1.0": a time-and-a-half kind of number is part of the name */if(s.v.length>1&&s.dc[0]===1&&s.v[0]>0&&s.v[0]<=3&&/overtime|\bot\b|\bstat\b|hol|double|premium/i.test(s.w.join(' '))){s.w.push(s.v.shift().toFixed(1));s.dc.shift()}return s}).map(s=>({l:s.w.join(' ').replace(/^[^A-Za-z]+|[^A-Za-z)%]+$/g,''),v:s.v,dc:s.dc})).filter(s=>/[A-Za-z]{2}/.test(s.l))}
+return S.filter(s=>s.v.length).map(s=>{/* "Overtime 1.5", "Stat Hol 1.0": a time-and-a-half kind of number is part of the name */if(s.v.length>1&&s.dc[0]===1&&s.v[0]>0&&s.v[0]<=3&&/overtime|\bot\b|\bstat\b|hol|double|premium/i.test(s.w.join(' '))){s.w.push(s.v.shift().toFixed(1));s.dc.shift();s.mul=1}return s}).map(s=>({mul:s.mul,l:s.w.join(' ').replace(/^[^A-Za-z]+|[^A-Za-z)%]+$/g,''),v:s.v,dc:s.dc})).filter(s=>/[A-Za-z]{2}/.test(s.l))}
 const PSD=/\b20\d\d[\/.-]\d{1,2}[\/.-]\d{1,2}\b|\b[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+20\d\d\b|\b\d{1,2}[\s-][A-Za-z]{3,9}\.?,?[\s-](?:20)?\d\d\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-](?:20\d\d|\d\d)\b/g;
 function psDates(s){return [...String(s).matchAll(PSD)].map(m=>{const t=m[0],x=t.match(/^(\d{1,2})[\s-]([A-Za-z]{3})[A-Za-z]*\.?,?[\s-](?:20)?(\d\d)$/);if(x){const mo=MON[x[2].toLowerCase()];return mo?{d:'20'+x[3]+'-'+pad(mo)+'-'+pad(+x[1])}:null}return dateOf(t)}).filter(d=>d&&d.d<=ymd(new Date(Date.now()+864e5*10)))}
 /* what a label means, if nothing is remembered for it */
@@ -1057,7 +1057,7 @@ function psParse(text){const L=String(text).split(/\r?\n/).map(s=>s.trim()).filt
 const fr=[...new Set((D.inc||[]).filter(x=>x.k==='pay').map(x=>x.from).filter(Boolean))],T=text.toLowerCase();
 for(const s of L.slice(0,10)){const k=psKey(s);if(k&&(M.e||{})[k]){o.from=M.e[k];o.ek=k;break}}
 if(!o.from){const f=fr.find(f=>f.length>2&&T.includes(f.toLowerCase()));if(f)o.from=f}
-if(!o.from)for(const s0 of L.slice(0,6)){const s=s0.replace(/\s+(pay|period|cheque|check|advice|deposit|date|employee|page)\b.*$/i,'').trim();if(!/[A-Za-z]{3}/.test(s)||/\b(alberta|ontario|quebec|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|yukon|nunavut|[A-Z]\d[A-Z]\s?\d[A-Z]\d)\b/i.test(s)||/pay|statement|earning|employee|advice|deposit|date|period|page|cheque|stub|\d{3}[-. )]+\d{3}/i.test(s)||/^\d+\s/.test(s))continue;o.from=nice(s.replace(/[^A-Za-z0-9&'.,\- ]/g,'').trim());o.ek=psKey(s0);o.guess=1;break}
+if(!o.from)for(const s0 of L.slice(0,6)){const s=s0.replace(/\s+(pay|period|cheque|check|advice|deposit|date|employee|page)\b.*$/i,'').trim();if(!/[A-Za-z]{3}/.test(s)||/vchr|clock|\bdept\b|\bfile\b/i.test(s)||/\b(alberta|ontario|quebec|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|yukon|nunavut|[A-Z]\d[A-Z]\s?\d[A-Z]\d)\b/i.test(s)||/pay|statement|earning|employee|advice|deposit|date|period|page|cheque|stub|\d{3}[-. )]+\d{3}/i.test(s)||/^\d+\s/.test(s))continue;o.from=nice(s.replace(/[^A-Za-z0-9&'.,\- ]/g,'').trim());o.ek=psKey(s0);o.guess=1;break}
 if(o.from&&!o.ek)o.ek=psKey(L.find(s=>s.toLowerCase().includes(o.from.toLowerCase()))||'');
 /* date: the pay date if labelled, else the latest date on it */
 for(const s of L){const m=s.match(/(pay|cheque|check|deposit|payment|advice)\s*date|date\s*paid|paid\s*on/i);if(m){const d=psDates(s.slice(m.index+m[0].length))[0];if(d){o.date=d.d;o.amb=d.amb;break}}}
@@ -1065,13 +1065,14 @@ if(!o.date){const A=L.flatMap(psDates).sort((a,b)=>b.d.localeCompare(a.d));if(A[
 /* which column comes first, hours or rate: remembered for this employer, else from the column headings */
 const hd=L.find(s=>/rate/i.test(s)&&/hours|hrs|units|qty/i.test(s));let ord=(M.o||{})[psKey(o.from)]||(hd?(hd.search(/rate/i)<hd.search(/hours|hrs|units|qty/i)?'rh':'hr'):'');
 const last=(D.inc||[]).filter(x=>x.ph&&(!o.from||x.from===o.from)).sort((a,b)=>a.date.localeCompare(b.date)).pop(),rates=last?last.ph.hrs.map(x=>+x.r).filter(Boolean):[];
-let sec='';const skip=[],HL=[];
-let end=0;L.forEach(line=>{if(end||/advice\s*(number|no)|deposited\s*to|non.?negotiable|net\s*cheque/i.test(line)){end=1;return}if(/^\W*(exem|allow|claim\s*code)/i.test(line)&&!/\d/.test(line))sec='x';else if(/^\W*(deductions?|withholdings?|taxes and deductions)\b/i.test(line)&&!/\d/.test(line))sec='d';else if(/^\W*(earnings|hours and earnings|pay\s*details|income)\b/i.test(line)&&!/\d\.\d|statement/i.test(line))sec='h';
+let sec='';const skip=[],HL=[],yo=[];
+let end=0;L.forEach(line=>{if(end||/advice\s*(number|no)|deposited\s*to|non.?negotiable|net\s*cheque/i.test(line)){end=1;return}if(/^\W*(exem|allow|claim\s*code)/i.test(line)){sec='x';return}else if(/^\W*(deductions?|withholdings?|taxes and deductions)\b/i.test(line)&&!/\d/.test(line))sec='d';else if(/^\W*(earnings|hours and earnings|pay\s*details|income)\b/i.test(line)&&!/\d\.\d|statement/i.test(line))sec='h';
 psSegs(line).forEach(g=>{const key=psKey(g.l),mem=ML[key],k=mem?mem.k:psKind(/^E[lI1|]$/.test(g.l)?'EI':g.l,sec),nm=mem&&mem.n||(/^E[lI1|]$/.test(g.l)?'EI':nice(g.l.replace(/\s{2,}/g,' ')));if(k==='x')return;
 if(k==='g'){if(!o.gross)o.gross=Math.abs(g.v[0]);return}
 if(k==='n'){if(!o.amt){o.amt=Math.abs(g.v[0]);o.L.push({r:key,k:'n'})}return}
 if(k==='d'){o.ded.push({n:nm,a:r2(Math.abs(g.v[0])).toFixed(2),_r:key});o.L.push({r:key,k:'d'});return}
 if(k==='v'){if(!o.vp){const t=psHR(g.v);o.vp={a:r2(Math.abs(t?t.a:g.v[0])).toFixed(2),m:mem&&mem.m||'out',_r:key};o.L.push({r:key,k:'v'})}return}
+if(k==='h'&&g.mul&&g.v.length===1){yo.push(nm+' '+mny(Math.abs(g.v[0])));return}
 if(k==='h'){let t=psHR(g.v);if(!t){t=psFix(g.v);if(t)o.flags.push(nm+': a number looks misread, so '+(t.fx?'the hours were':'the rate was')+' worked out from the amount. Check it.')}let h,r;
 if(t){t.d=[g.dc[t.i],g.dc[t.j]];HL.push({t,o:o.hrs.length});h=t.p[0];r=t.p[1]}
 else{const q=rates.find(q=>g.v.length>1&&Math.abs(g.v[0]*q-g.v[1])<.02);if(q){h=g.v[0];r=q}else{h=1;r=Math.abs(g.v[0]);if(g.v.length>2||g.v.length===2&&Math.abs(g.v[1])<Math.abs(g.v[0]))o.flags.push(nm+': couldn’t tell the hours, so it’s 1 hour at the amount.')}}
@@ -1083,7 +1084,7 @@ const isR=q=>rates.some(x=>Math.abs(x-q)<.005);HL.forEach(({t,o:n})=>{let[a,b]=t
 if(o.date&&o.amb){const A=L.flatMap(s=>[...s.matchAll(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](?:20)?\d\d\b/g)]);if(A.some(m=>+m[2]>12&&+m[1]<=12))o.amb=false;else if(A.some(m=>+m[1]>12&&+m[2]<=12)){const[y,a,b]=o.date.split('-');o.date=y+'-'+b+'-'+a;o.amb=false}}
 if(!o.date)o.flags.push('Couldn’t read the date.');else if(o.amb)o.flags.push('Check the date: the day and month could be either way round.');
 if(!o.amt)o.flags.push('Couldn’t find the amount deposited (net pay).');
-psTrim(o,skip);const hg=r2(phGross({hrs:o.hrs,vp:o.vp}));if(o.gross&&Math.abs(hg-o.gross)>.01)o.flags.push(`The paystub says gross pay is ${mny(o.gross)}, but the lines found add up to ${mny(hg)}. A line may be missing or misread.`);
+psTrim(o,skip);if(yo.length){const i=o.flags.findIndex(f=>f.startsWith('Left out'));if(i>=0)o.flags[i]=o.flags[i].replace(/\.$/,', '+yo.join(', ')+'.');else o.flags.push('Left out (look like year-to-date only): '+yo.join(', ')+'.')}const hg=r2(phGross({hrs:o.hrs,vp:o.vp}));if(o.gross&&Math.abs(hg-o.gross)>.01)o.flags.push(`The paystub says gross pay is ${mny(o.gross)}, but the lines found add up to ${mny(hg)}. A line may be missing or misread.`);
 {const dd=r2(o.ded.reduce((s,d)=>s+ +d.a,0));if(o.gross&&o.amt&&Math.abs(o.amt+dd-o.gross)>.01)o.flags.push(o.amt>o.gross?`Net pay (${mny(o.amt)}) came out more than gross pay (${mny(o.gross)}), so it may be from the year-to-date column. Check it.`:`Net pay ${mny(o.amt)} + deductions ${mny(dd)} = ${mny(r2(o.amt+dd))}, but gross pay is ${mny(o.gross)}. A deduction may be missing or misread.`)}
 if(skip.length)o.flags.push('Not used: '+skip.slice(0,6).map(g=>g.l+' '+g.v[0].toFixed(2)).join(', ')+(skip.length>6?'…':'')+'. Add any that belong.');
 o.hrs.forEach(h=>delete h._s);return o}
@@ -1137,8 +1138,8 @@ if(!m&&p.amt)m=C.filter(x=>Math.abs(x.amt-p.amt)<=Math.max(2,p.amt*.03)).sort((a
 if(!m&&!p.amt){const c=C.filter(x=>x.k==='pay');if(c.length===1)m=c[0]}return m||null}
 function psShow(p,r,k,m){const last=(D.inc||[]).filter(x=>x.ph&&(!p.from||x.from===p.from)).sort((a,b)=>a.date.localeCompare(b.date)).pop()||(D.inc||[]).filter(x=>x.ph).sort((a,b)=>a.date.localeCompare(b.date)).pop();
 IN={k:'pay',date:p.date||ymd(new Date()),from:p.from,amt:p.amt,acct:((D.acc.a||[]).find(a=>a.t==='chq'&&!a.off)||{}).id||'',note:''};incPh(last);const mn=mainAcc();if(mn&&!(last&&last.acct))IN.acct=mn.id;
-if(p.hrs.length)IN.ph.hrs=p.hrs;if(p.ded.length)IN.ph.ded=p.ded;IN.ph.vp=p.vp||{a:'',m:IN.ph.vp.m};IN.man=!!p.amt;IN.ps={k,url:r.url,text:r.text,flags:p.flags,L:p.L,ek:p.ek,vr:p.vp&&p.vp._r};if(p.guess&&last&&last.from&&last.from!==p.from){IN.ps.flags.unshift(`The employer’s name was hard to read (“${p.from}”), so ${last.from} from your last paycheque is used. Change it if that’s wrong.`);IN.from=last.from}
-if(m){const ps=IN.ps,ph=IN.ph,f=IN.from;IN=JSON.parse(JSON.stringify(m));IN.k='pay';IN.ph=ph;IN.ps=ps;IN.from=p.guess&&m.from?m.from:f||m.from;IN.man=true;PS.used=PS.used||{};PS.used[m.id]=1;
+if(p.hrs.length)IN.ph.hrs=p.hrs;if(p.ded.length)IN.ph.ded=p.ded;IN.ph.vp=p.vp||{a:'',m:IN.ph.vp.m};IN.man=!!p.amt;IN.ps={k,url:r.url,text:r.text,flags:p.flags,L:p.L,ek:p.ek,vr:p.vp&&p.vp._r};
+if(m){const ps=IN.ps,ph=IN.ph,f=IN.from;IN=JSON.parse(JSON.stringify(m));IN.k='pay';IN.ph=ph;IN.ps=ps;IN.from=p.guess&&m.from||!f?m.from:f;IN.man=true;PS.used=PS.used||{};PS.used[m.id]=1;
 ps.flags=[`This paystub fills in the paycheque already in your income on ${MDs(m.date)} (${mny(m.amt)}), so it isn’t added twice. The date, amount and account are kept from it.`].concat(p.amt&&Math.abs(p.amt-m.amt)>.004?[`The paystub was read as ${mny(p.amt)} take-home, but the saved paycheque is ${mny(m.amt)}. The saved amount is kept.`]:[],p.date&&p.date!==m.date?[`The paystub’s pay date is ${MDs(p.date)}; the saved date ${MDs(m.date)} is kept.`]:[],ps.flags.filter(f=>!/^Check the date|^Couldn’t find the amount/.test(f)))}
 conf='';modal('<div id="inm"></div>');incR()}
 function psSkip(){if(!PS||!IN||!IN.ps)return;PS.sk++;const k=IN.ps.k;URL.revokeObjectURL(IN.ps.url);IN=null;closeM();imgDel(k).then(()=>{PQ.n--;psNext()})}
